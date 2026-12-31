@@ -93,11 +93,7 @@ const langs = ["es", "en"] as const;
     root.classList.remove("theming");
   });
 
-  // Si no eligió tema, seguir al sistema; y mantener iguales las demás pestañas
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-    try { if (localStorage.getItem("theme")) return; } catch {}
-    apply(e.matches ? "dark" : "light");
-  });
+  // Mantener iguales las demás pestañas
   addEventListener("storage", (e) => { if (e.key === "theme" && e.newValue) apply(e.newValue); });
 
   const menu = document.querySelector<HTMLDialogElement>("[data-menu]")!;

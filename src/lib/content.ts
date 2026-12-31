@@ -12,8 +12,8 @@ export const links = {
 
 export const routes = [
   { id: "home", es: "/", en: "/en" },
-  { id: "stack", es: "/stack", en: "/en/stack" },
   { id: "projects", es: "/proyectos", en: "/en/projects" },
+  { id: "stack", es: "/stack", en: "/en/stack" },
   { id: "journey", es: "/trayectoria", en: "/en/journey" },
   { id: "contact", es: "/contacto", en: "/en/contact" },
 ] as const;
@@ -22,33 +22,16 @@ export type RouteId = (typeof routes)[number]["id"];
 export const pathFor = (id: RouteId, lang: Lang) => routes.find((r) => r.id === id)![lang];
 
 export const stack = [
-  { key: "languages", items: ["Python", "Java", "SQL"] },
-  { key: "data", items: ["Pandas", "NumPy"] },
   { key: "ml", items: ["Scikit-learn", "XGBoost"] },
   { key: "dl", items: ["PyTorch"] },
   { key: "genai", items: ["LLMs", "RAG", "Embeddings"] },
+  { key: "data", items: ["Pandas", "NumPy"] },
   { key: "mlops", items: ["MLflow", "Docker"] },
+  { key: "languages", items: ["Python", "Java", "SQL"] },
   { key: "integrations", items: ["FastAPI", "REST"] },
   { key: "databases", items: ["PostgreSQL", "pgvector"] },
   { key: "versioning", items: ["Git", "GitHub"] },
 ] as const;
-
-/** Herramientas que trabajan juntas: son las líneas que las conectan en la esfera. */
-export const flows = [
-  { color: "accent", items: ["SQL", "Python", "Pandas", "NumPy", "Scikit-learn", "XGBoost"] },
-  { color: "blue", items: ["Python", "Embeddings", "PostgreSQL", "pgvector", "RAG", "LLMs"] },
-  { color: "green", items: ["Git", "GitHub", "MLflow", "FastAPI", "REST", "Docker"] },
-  { color: "violet", items: ["Python", "NumPy", "PyTorch"] },
-  { color: "amber", items: ["Java", "REST", "PostgreSQL"] },
-] as const;
-
-/** Compras inventadas que detecta la escena de Rikuy. */
-export const alerts = [
-  { es: { what: "S/ 5,200 en Miami", why: "3 a. m. y lejos de casa" }, en: { what: "S/ 5,200 in Miami", why: "3 a.m. and far from home" } },
-  { es: { what: "S/ 9,800 en Tokio", why: "Monto muy alto" }, en: { what: "S/ 9,800 in Tokyo", why: "Very high amount" } },
-  { es: { what: "S/ 950 en Bogotá", why: "Hora inusual" }, en: { what: "S/ 950 in Bogotá", why: "Unusual time" } },
-  { es: { what: "S/ 7,400 en Madrid", why: "Lejos de casa" }, en: { what: "S/ 7,400 in Madrid", why: "Far from home" } },
-];
 
 export const rikuy = {
   name: "Rikuy",
@@ -110,8 +93,6 @@ export const dict = {
       intro: "Estudiante de 6.º ciclo de Ingeniería de Sistemas de Información (UPC), con formación en Inteligencia Artificial.",
       ctaProjects: "Ver proyectos",
       ctaContact: "Contactar",
-      lens: "Pasa el cursor: así me ve una IA",
-      lensTouch: "Toca mi foto: así me ve una IA",
       location: "Lima, Perú",
     },
     // La definición de Carlos, partida en los pasos de la animación
@@ -125,9 +106,18 @@ export const dict = {
         rest: "y aportar creando soluciones que permitan anticipar riesgos, identificar oportunidades y optimizar la toma de decisiones.",
       },
     ],
+    draw: {
+      title: "Dibuja un número.",
+      see: "Veo un",
+      maybe: "Creo que es un",
+      clear: "Borrar",
+      note: "Una red neuronal lo lee mientras lo trazas. Corre en tu navegador y aprendió desde cero, con trazos generados por código.",
+      alt: "Cuadro para dibujar un número del 0 al 9. Con el teclado, pulsa el número y se dibuja solo.",
+    },
     stack: {
       title: "Mi stack",
-      subtitle: "Arrastra la esfera para girarla. Baja para entrar en ella.",
+      subtitle: "La IA arriba y, debajo, lo que la sostiene. Arrastra para girar; baja para ver cada piso.",
+      alt: "Torre de nueve bloques 3D, uno por categoría, con los logos de mis herramientas en cada cara. Se gira arrastrando o con las flechas.",
       basic: "básico",
       rest: "APIs REST",
       categories: {
@@ -151,18 +141,21 @@ export const dict = {
       map: "Mapa del Perú",
       report: "Reclamo de",
       confidence: "de confianza",
+      reading: "Leyendo el reclamo…",
       none: "Sin palabras clave: aquí entra la IA",
-      note: "Los reclamos son inventados. Esta demo clasifica con las reglas de respaldo del proyecto; la app completa usa Google Gemini.",
+      note: "Los reclamos son inventados. La lupa muestra lo que hace Google Gemini en la app completa; en esta demo clasifican las reglas de respaldo del proyecto.",
       categories: { roads: "Baches", light: "Alumbrado", waste: "Basura", safety: "Seguridad", water: "Agua y desagüe" },
     },
     rikuy: {
-      description: "Plataforma de detección e investigación de fraude. Encuentra transacciones sospechosas y explica por qué lo son.",
+      description: "Plataforma de detección e investigación de fraude en el Perú. Encuentra transacciones sospechosas y explica por qué lo son.",
       made: { models: "Modelos", data: "Datos", assistant: "Asistente", delivery: "Entrega" },
-      line: "Todas parecen iguales. Rikuy ve la que no lo es.",
+      line: "Aprende lo normal. Por eso ve lo raro.",
       hint: "Arrastra para girar",
-      alt: "Monedas que ruedan por un arco. Las normales siguen su camino y la sospechosa se levanta en rojo. Se gira arrastrando o con las flechas.",
+      alt: "Red neuronal en 3D que revisa compras. Si no puede reconstruir una, la neurona que falla se enciende en rojo y dice el motivo. Se gira arrastrando o con las flechas.",
+      normal: "Normal",
+      odd: "Sospechosa",
       also: "También: ReclamaYa",
-      note: "Las compras de la animación son inventadas.",
+      note: "La animación es una red neuronal real, pero pequeña: un autoencoder de 8-6-3-6-8 neuronas que corre en tu navegador, entrenado con compras inventadas. No es el modelo de Rikuy.",
       facts: [
         { title: "Dos modelos juntos", text: "Un clasificador XGBoost reconoce fraudes conocidos y un autoencoder en PyTorch detecta anomalías." },
         { title: "Datos desbalanceados", text: "Pipeline que valida y transforma transacciones simuladas. Comparé los modelos por PR-AUC, recall y precisión." },
@@ -173,6 +166,10 @@ export const dict = {
     journey: {
       title: "Estudios y experiencia.",
       present: "actualidad",
+      fusion: {
+        caption: "Todo junto, en un solo sistema.",
+        alt: "Excel, PDF, boletas y los logos de Rust, React, TypeScript, PostgreSQL, Next.js, Docker, Tailwind CSS y DigitalOcean se funden en el sistema de AMSO.",
+      },
       upc: {
         message: "feat: Ingeniería de Sistemas de Información",
         org: "Universidad Peruana de Ciencias Aplicadas (UPC) · Lima, Perú",
@@ -226,8 +223,6 @@ export const dict = {
       intro: "Sixth-semester Information Systems Engineering student (UPC), with training in Artificial Intelligence.",
       ctaProjects: "View projects",
       ctaContact: "Get in touch",
-      lens: "Hover over me: this is how an AI sees me",
-      lensTouch: "Tap my photo: this is how an AI sees me",
       location: "Lima, Peru",
     },
     story: [
@@ -240,9 +235,18 @@ export const dict = {
         rest: "and contribute solutions that help anticipate risks, spot opportunities and make better decisions.",
       },
     ],
+    draw: {
+      title: "Draw a number.",
+      see: "I see a",
+      maybe: "I think it's a",
+      clear: "Clear",
+      note: "A neural network reads it as you draw. It runs in your browser and learned from scratch, on strokes generated by code.",
+      alt: "Box for drawing a number from 0 to 9. With a keyboard, press the number and it draws itself.",
+    },
     stack: {
       title: "My stack",
-      subtitle: "Drag the sphere to spin it. Scroll to go inside.",
+      subtitle: "AI on top and, below, what holds it up. Drag to spin; scroll to see each floor.",
+      alt: "Tower of nine 3D blocks, one per category, with my tools' logos on every side. Drag or use the arrow keys to spin.",
       basic: "basic",
       rest: "REST APIs",
       categories: {
@@ -266,18 +270,21 @@ export const dict = {
       map: "Map of Peru",
       report: "Report from",
       confidence: "confidence",
+      reading: "Reading the report…",
       none: "No keywords: this is where the AI steps in",
-      note: "The reports are made up. This demo classifies with the project's fallback rules; the full app uses Google Gemini.",
+      note: "The reports are made up. The magnifying glass shows what Google Gemini does in the full app; in this demo, the project's fallback rules do the classifying.",
       categories: { roads: "Potholes", light: "Street lighting", waste: "Waste", safety: "Safety", water: "Water and drains" },
     },
     rikuy: {
-      description: "A fraud detection and investigation platform. It finds suspicious transactions and explains why they are suspicious.",
+      description: "A fraud detection and investigation platform for Peru. It finds suspicious transactions and explains why they are suspicious.",
       made: { models: "Models", data: "Data", assistant: "Assistant", delivery: "Delivery" },
-      line: "They all look the same. Rikuy sees the one that isn't.",
+      line: "It learns what's normal. So it sees what isn't.",
       hint: "Drag to spin",
-      alt: "Coins rolling through an arch. Normal ones keep going and the suspicious one rises in red. Drag or use the arrow keys to spin.",
+      alt: "A 3D neural network checking purchases. When it cannot rebuild one, the neuron that fails lights up in red and gives the reason. Drag or use the arrow keys to spin.",
+      normal: "Normal",
+      odd: "Suspicious",
       also: "Also: ReclamaYa",
-      note: "The purchases in the animation are made up.",
+      note: "The animation is a real but small neural network: an autoencoder with 8-6-3-6-8 neurons running in your browser, trained on made-up purchases. It is not Rikuy's model.",
       facts: [
         { title: "Two models together", text: "An XGBoost classifier recognises known fraud and a PyTorch autoencoder picks up anomalies." },
         { title: "Imbalanced data", text: "A pipeline validates and transforms simulated transactions. I compared the models by PR-AUC, recall and precision." },
@@ -288,6 +295,10 @@ export const dict = {
     journey: {
       title: "Education and experience.",
       present: "present",
+      fusion: {
+        caption: "All together, in a single system.",
+        alt: "Spreadsheets, PDFs, receipts and the logos of Rust, React, TypeScript, PostgreSQL, Next.js, Docker, Tailwind CSS and DigitalOcean melt into the AMSO system.",
+      },
       upc: {
         message: "feat: Information Systems Engineering",
         org: "Universidad Peruana de Ciencias Aplicadas (UPC) · Lima, Peru",

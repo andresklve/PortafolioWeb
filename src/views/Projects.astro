@@ -1,4 +1,5 @@
 ---
+import gemini from "@/assets/tools/gemini.png";
 import Tech from "@/components/Tech.astro";
 import { classify } from "@/lib/classify";
 import { dict, reclamaya, reports, type Lang } from "@/lib/content";
@@ -40,7 +41,7 @@ const depth = 13;
       <div class="marks" data-marks aria-hidden="true"></div>
       <textarea id="report" lang="es" rows="3" maxlength="120" spellcheck="false" data-input>{first.report}</textarea>
     </div>
-    <p class="verdict" aria-live="polite"><strong data-label></strong> <span class="text-soft" data-confidence data-text={t.confidence} data-none={t.none}></span></p>
+    <p class="verdict" aria-live="polite"><strong data-label></strong> <span class="text-soft" data-confidence data-text={t.confidence} data-reading={t.reading} data-none={t.none}></span></p>
   </div>
 
   <div class="scene" data-scene>
@@ -48,7 +49,7 @@ const depth = 13;
       <svg class="country" viewBox={`-10 -40 ${peru.width + 20} 1070`} role="group" aria-label={t.map}>
         <defs><path id="land" d={peru.outline} /></defs>
         <g class="cliff" aria-hidden="true">{Array.from({ length: depth }, (_, i) => <use href="#land" y={(depth - i) * 2} />)}</g>
-        <g data-regions>
+        <g data-regions id="peru-regions">
           {regions.map((r) => (
             <path class="region" style={`--y:${r.y / 1000}`} d={r.d} data-region={r.id} data-name={r.name} data-x={r.x} data-y={r.y} data-report={r.report} data-category={r.category} role="button" tabindex="0" aria-label={r.name} aria-pressed="false" />
           ))}
@@ -65,6 +66,26 @@ const depth = 13;
             </g>
           </g>
         ))}
+      </svg>
+      {/* La lupa de Gemini: amplía el mapa que tiene debajo */}
+      <svg class="pins lens" viewBox={`-10 -40 ${peru.width + 20} 1070`} data-lens aria-hidden="true">
+        <defs><clipPath id="glass"><circle r="64" /></clipPath></defs>
+        <g data-lens-body>
+          <g class="body">
+            <path class="grip" d="M48 48 L98 98" />
+            <circle class="back" r="64" />
+            <g clip-path="url(#glass)">
+              <g data-lens-view>
+                <use href="#peru-regions" />
+                {regions.map((r) => <path class="copy" data-copy={r.id} data-category={r.category} transform={`translate(${r.x} ${r.y})`} d="M0 0C-5-12-15-18-15-31a15 15 0 0 1 30 0C15-18 5-12 0 0zM0-36.5a5.5 5.5 0 1 0 .01 0z" />)}
+              </g>
+              <rect class="sweep" x="-64" y="-26" width="128" height="26" />
+            </g>
+            <circle class="rim" r="64" />
+            <circle class="badge" cx="-46" cy="-46" r="21" />
+            <image href={gemini.src} x="-60" y="-60" width="28" height="28" />
+          </g>
+        </g>
       </svg>
       <p class="tag" data-tag aria-hidden="true"></p>
     </div>
@@ -123,6 +144,21 @@ const depth = 13;
   .tag { position: absolute; z-index: 2; padding: 0.25rem 0.7rem; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: 0.95rem; white-space: nowrap; translate: -50% -100%; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
   .tag:global(.show) { opacity: 1; }
 
+  /* Un reclamo sin leer está en gris: el color llega con la clasificación */
+  .pin path, .copy { transition: fill 0.35s; }
+  .copy { fill: var(--c); fill-rule: evenodd; stroke: var(--bg); stroke-width: 1.5; }
+  .pin:global(.unread) path, .copy:global(.unread) { fill: color-mix(in srgb, var(--soft) 55%, var(--land)); }
+  .lens { z-index: 1; opacity: 0; transition: opacity 0.35s; }
+  .lens:global(.show) { opacity: 1; }
+  .body { transform: scale(0.88); transition: transform 0.35s var(--ease-out); }
+  .lens:global(.looking) .body { transform: scale(1.06); }
+  .back { fill: var(--bg); }
+  .rim { fill: none; stroke: var(--ink); stroke-width: 7; }
+  .grip { fill: none; stroke: var(--ink); stroke-width: 17; stroke-linecap: round; }
+  .badge { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+  .sweep { fill: #4c8bf5; opacity: 0; }
+  .lens:global(.looking) .sweep { animation: sweep 0.9s ease-in-out; }
+
   .foot ul { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
   .foot button { display: flex; align-items: center; gap: 0.5rem; min-height: 40px; color: var(--soft); transition: color 0.2s; }
   .foot i { width: 0.7rem; height: 0.7rem; border-radius: 9px; background: var(--c); transition: width 0.4s var(--ease-out); }
@@ -146,6 +182,7 @@ const depth = 13;
     .pin:global(.on) .ring { animation: ping 1.8s ease-out infinite; }
   }
   @media (prefers-reduced-motion: reduce) { .tilt, .pin, [data-lift] :global(.block) { transition: none; } }
+  @keyframes sweep { 0% { transform: translateY(-64px); opacity: 0; } 20%, 80% { opacity: 0.28; } 100% { transform: translateY(90px); opacity: 0; } }
   @keyframes rise { from { opacity: 0; transform: translateY(60px); } }
   @keyframes drop { from { opacity: 0; transform: translateY(-140px); } }
   @keyframes ping { from { opacity: 0.8; transform: scale(0.4); } to { opacity: 0; transform: scale(1.8); } }
@@ -167,6 +204,7 @@ const depth = 13;
   const regions = [...root.querySelectorAll<SVGPathElement>("[data-region]")];
   const filters = [...root.querySelectorAll<HTMLButtonElement>("[data-filter]")];
   const pinOf = (r: SVGPathElement) => $<SVGGElement>(`[data-pin="${r.dataset.region}"]`);
+  const copyOf = (r: SVGPathElement) => $<SVGPathElement>(`[data-copy="${r.dataset.region}"]`);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let current = regions.find((r) => r.dataset.region === "lima")!;
   let block: SVGGElement | null = null;
@@ -194,18 +232,21 @@ const depth = 13;
     }
     marks.append(text.slice(last));
     current.dataset.report = text;
-    [panel, current, pinOf(current), block].forEach((el) => el && (el.dataset.category = category));
+    [panel, current, pinOf(current), copyOf(current), block].forEach((el) => el && (el.dataset.category = category));
     $("[data-label]").textContent = category ? filters.find((f) => f.dataset.filter === category)!.textContent : "";
     confidence.textContent = category ? `${Math.round(top.confidence * 100)} % ${confidence.dataset.text}` : text.trim() ? confidence.dataset.none! : "";
     dim();
   };
 
-  const raise = (region: SVGPathElement) => {
+  const lower = () => {
     const old = block;
-    if (old) {
-      old.style.transform = "";
-      setTimeout(() => old.remove(), still ? 0 : 260);
-    }
+    block = null;
+    if (!old) return;
+    old.style.transform = "";
+    setTimeout(() => old.remove(), still ? 0 : 260);
+  };
+  const raise = (region: SVGPathElement) => {
+    lower();
     block = document.createElementNS(NS, "g");
     block.setAttribute("class", "block");
     for (let i = 0; i <= LIFT; i += 2) {
@@ -220,30 +261,150 @@ const depth = 13;
     block.style.transform = `translateY(${-LIFT}px)`;
   };
 
-  const choose = (region: SVGPathElement) => {
+  /** Lleva el reclamo de una región al panel, todavía sin clasificar. */
+  const open = (region: SVGPathElement) => {
     pinOf(current).classList.remove("on");
     current.setAttribute("aria-pressed", "false");
     current = region;
-    const pin = pinOf(region);
-    pin.classList.add("on");
-    pin.parentElement!.parentElement!.append(pin.parentElement!);
     region.setAttribute("aria-pressed", "true");
     $("[data-name]").textContent = region.dataset.name!;
     input.value = region.dataset.report!;
+  };
+  const choose = (region: SVGPathElement) => {
+    open(region);
+    const pin = pinOf(region);
+    pin.classList.add("on");
+    pin.parentElement!.parentElement!.append(pin.parentElement!);
     raise(region);
     read();
   };
 
+  const place = (region: SVGPathElement, text: string, above: number) => {
+    const view = $<SVGSVGElement>(".country").viewBox.baseVal;
+    tag.textContent = text;
+    tag.style.left = `${((+region.dataset.x! - view.x) / view.width) * 100}%`;
+    tag.style.top = `${((+region.dataset.y! - view.y - above) / view.height) * 100}%`;
+    tag.classList.add("show");
+  };
   const name = (region: SVGPathElement | null) => {
     // La región elegida ya tiene su nombre en el panel
-    const show = !!region && region !== current;
-    tag.classList.toggle("show", show);
-    if (!show) return;
-    const view = $<SVGSVGElement>(".country").viewBox.baseVal;
-    tag.textContent = region.dataset.name!;
-    tag.style.left = `${((+region.dataset.x! - view.x) / view.width) * 100}%`;
-    tag.style.top = `${((+region.dataset.y! - view.y - 60) / view.height) * 100}%`;
+    if (region && region !== current) place(region, region.dataset.name!, 60);
+    else tag.classList.remove("show");
   };
+
+  /* El recorrido de la lupa: llega, lee, clasifica y sigue. Se detiene en cuanto alguien toca algo. */
+  const TRAVEL = 0.65, LOOK = 0.95, HOLD = 1.15, ZOOM = 1.75, REST = 12000;
+  const lens = $<SVGSVGElement>("[data-lens]");
+  const lensBody = $<SVGGElement>("[data-lens-body]");
+  const lensView = $<SVGGElement>("[data-lens-view]");
+  const verdict = $<HTMLElement>(".verdict");
+  // De norte a sur, siempre a la región más cercana que falte
+  const route: SVGPathElement[] = [];
+  const left = new Set(regions);
+  for (let at = regions.find((r) => r.dataset.region === "tumbes")!; at; ) {
+    route.push(at);
+    left.delete(at);
+    const far = (r: SVGPathElement) => Math.hypot(+r.dataset.x! - +at.dataset.x!, +r.dataset.y! - +at.dataset.y!);
+    at = [...left].sort((a, b) => far(a) - far(b))[0];
+  }
+  const unread = (on: boolean) => regions.forEach((r) => [pinOf(r), copyOf(r)].forEach((el) => el.classList.toggle("unread", on)));
+  let touring = false, edited = false, seen = false;
+  let stop = 0, clock = 0, last = 0, raf = 0, timer = 0;
+  let phase: "travel" | "look" | "hold" = "travel";
+  let from = { x: 0, y: 0 };
+  const spot = { x: 0, y: 0 };
+
+  const move = (x: number, y: number) => {
+    Object.assign(spot, { x, y });
+    lensBody.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    lensView.setAttribute("transform", `scale(${ZOOM}) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})`);
+  };
+  const tick = (now: number) => {
+    raf = 0;
+    if (!touring || !seen) return;
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    clock += dt;
+    const region = route[stop];
+    const [x, y] = [+region.dataset.x!, +region.dataset.y! - 16];
+    if (phase === "travel") {
+      const t = Math.min(1, clock / TRAVEL);
+      const e = t * t * (3 - 2 * t);
+      move(from.x + (x - from.x) * e, from.y + (y - from.y) * e - Math.sin(t * Math.PI) * 14);
+      if (t === 1) {
+        [phase, clock] = ["look", 0];
+        open(region);
+        marks.replaceChildren();
+        panel.dataset.category = "";
+        $("[data-label]").textContent = "";
+        confidence.textContent = confidence.dataset.reading!;
+        lens.classList.add("looking");
+      }
+    } else if (phase === "look") {
+      // Pequeño giro de muñeca mientras lee
+      const a = (clock / LOOK) * Math.PI * 2;
+      const r = 9 * Math.sin(Math.min(1, clock / LOOK) * Math.PI);
+      move(x + Math.cos(a) * r, y + Math.sin(a) * r);
+      if (clock > LOOK) {
+        [phase, clock] = ["hold", 0];
+        lens.classList.remove("looking");
+        [pinOf(region), copyOf(region)].forEach((el) => el.classList.remove("unread"));
+        choose(region);
+        place(region, $("[data-label]").textContent!, 118);
+      }
+    } else {
+      // Se aparta para que se vea el resultado
+      const e = 1 - (1 - Math.min(1, clock / 0.45)) ** 3;
+      move(x + 88 * e, y + 62 * e);
+      const end = stop === route.length - 1;
+      if (clock > (end ? HOLD + 2.5 : HOLD)) {
+        tag.classList.remove("show");
+        pinOf(region).classList.remove("on");
+        lower();
+        from = { ...spot };
+        if (end) unread(true);
+        stop = (stop + 1) % route.length;
+        [phase, clock] = ["travel", 0];
+      }
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  const wake = () => {
+    if (!touring || !seen || raf) return;
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  };
+  const tour = () => {
+    if (still || touring || edited || filter || panel.contains(document.activeElement)) return;
+    touring = true;
+    [stop, phase, clock] = [0, "travel", 0];
+    from = { x: +route[0].dataset.x! + 150, y: +route[0].dataset.y! - 60 };
+    move(from.x, from.y);
+    pinOf(current).classList.remove("on");
+    lower();
+    tag.classList.remove("show");
+    unread(true);
+    verdict.setAttribute("aria-live", "off"); // que el lector de pantalla no narre el recorrido
+    lens.classList.add("show");
+    wake();
+  };
+  const halt = () => {
+    clearTimeout(timer);
+    if (root.classList.contains("ready")) timer = window.setTimeout(tour, REST);
+    if (!touring) return;
+    touring = false;
+    lens.classList.remove("show", "looking");
+    tag.classList.remove("show");
+    unread(false);
+    choose(current);
+    verdict.setAttribute("aria-live", "polite");
+  };
+  root.addEventListener("pointerdown", halt, true);
+  root.addEventListener("focusin", halt);
+  root.addEventListener("keydown", halt, true);
+  new IntersectionObserver((all) => { const e = all[all.length - 1]; seen = e.isIntersecting; wake(); }).observe($("[data-scene]"));
+  if (!still) unread(true);
+
 
   for (const r of regions) {
     r.addEventListener("click", () => { choose(r); name(r); });
@@ -262,7 +423,7 @@ const depth = 13;
     r.addEventListener("focus", () => name(r));
     r.addEventListener("blur", () => name(null));
   }
-  input.addEventListener("input", read);
+  input.addEventListener("input", () => { edited = true; read(); });
   filters.forEach((f) =>
     f.addEventListener("click", () => {
       filter = filter === f.dataset.filter ? "" : f.dataset.filter!;
@@ -279,13 +440,17 @@ const depth = 13;
 
   read();
   // La primera región se levanta cuando el mapa ya terminó de aparecer
-  new IntersectionObserver(([e], watch) => {
+  new IntersectionObserver((all, watch) => {
+    const e = all[all.length - 1];
     if (!e.isIntersecting) return;
     watch.disconnect();
     root.classList.add("seen");
     setTimeout(() => {
       root.classList.add("ready");
-      if (!block) choose(current);
+      // Si ya tocaron el mapa, los demás pines recuperan su color y la lupa espera
+      if (block) { unread(false); return halt(); }
+      if (still) choose(current);
+      else tour();
     }, still ? 0 : 1900);
   }, { rootMargin: "0px 0px -25% 0px" }).observe(root);
 </script>

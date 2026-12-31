@@ -5,6 +5,7 @@ import amsoLogo from "@/assets/amso.jpg";
 import hitssLogo from "@/assets/hitss.png";
 import upc from "@/assets/upc.png";
 import usa from "@/assets/usa.jpg";
+import Fusion from "@/components/Fusion.astro";
 import { dict, type Lang } from "@/lib/content";
 type Props = { lang: Lang };
 const { lang } = Astro.props;
@@ -60,9 +61,12 @@ const { title, present, upc: study, hitss, amso, safeway } = dict[lang].journey;
           <p class="org">{amso.org}</p>
         </div>
       </div>
-      <ul class="mt-8 grid max-w-3xl gap-4 text-lg leading-relaxed text-pretty text-soft">
-        {amso.bullets.map((b) => <li class="flex gap-4"><span class="plus mono" aria-hidden="true">+</span><span>{b}</span></li>)}
-      </ul>
+      <div class="work">
+        <ul class="mt-8 grid max-w-3xl gap-4 text-lg leading-relaxed text-pretty text-soft">
+          {amso.bullets.map((b) => <li class="flex gap-4"><span class="plus mono" aria-hidden="true">+</span><span>{b}</span></li>)}
+        </ul>
+        <div class="aside"><Fusion lang={lang} /></div>
+      </div>
     </article>
 
     <article class="commit side">
@@ -114,6 +118,11 @@ const { title, present, upc: study, hitss, amso, safeway } = dict[lang].journey;
   .head { display: flex; align-items: flex-start; gap: 1.25rem; margin-top: 1.25rem; }
   .head h2 { font-size: clamp(1.4rem, 3vw, 2.6rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
   .org { margin-top: 0.6rem; color: var(--soft); }
+  .aside { margin-top: 3rem; }
+  @media (min-width: 1200px) {
+    .work { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 4rem; }
+    .aside { position: sticky; top: 7rem; align-self: start; }
+  }
   .plus { color: var(--side); }
 
   @media (min-width: 768px) {

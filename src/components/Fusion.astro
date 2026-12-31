@@ -1,0 +1,85 @@
+---
+/** AMSO: los archivos y las herramientas se funden como gotas y de ahí sale un solo sistema. */
+import amso from "@/assets/amso.jpg";
+import { getImage } from "astro:assets";
+import { dict, type Lang } from "@/lib/content";
+import { MID, place, ring } from "@/lib/fusion";
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const t = dict[lang].journey.fusion;
+const images = import.meta.glob<{ default: ImageMetadata }>("../assets/tools/*.png", { eager: true });
+const url = async (id: string) => {
+  const src = images[`../assets/tools/${id}.png`]?.default;
+  return src && (await getImage({ src, width: 128 })).src;
+};
+const logos = Object.fromEntries(await Promise.all(ring.map(async (id) => [id, { day: await url(id), night: (await url(`${id}-dark`)) ?? (await url(id)) }])));
+const logo = await getImage({ src: amso, width: 256 });
+---
+
+<figure class="fusion" data-fusion>
+  <svg viewBox={`0 0 ${MID * 2} ${MID * 2}`} role="img" aria-label={t.alt}>
+    <defs>
+      <filter id="goo" filterUnits="userSpaceOnUse" x="0" y="0" width={MID * 2} height={MID * 2} color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="7" />
+        <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
+      </filter>
+      <clipPath id="corner"><rect x="-50" y="-50" width="100" height="100" rx="22" /></clipPath>
+    </defs>
+    <g class="goo" filter="url(#goo)">
+      <circle data-core cx={MID} cy={MID} r="0" />
+      {ring.map((_, i) => { const p = place(i); return <circle data-drop cx={p.x} cy={p.y} r="27" />; })}
+    </g>
+    {ring.map((name, i) => {
+      const p = place(i), s = name === "docker" ? 40 : 31;
+      return (
+        <g data-logo transform={`translate(${p.x} ${p.y})`}>
+          {name === "excel" && (
+            <>
+              <path class="page" d="M-8 -16H8L15 -9V16H-8Z" />
+              <rect x="-16" y="-8" width="19" height="19" rx="3" fill="#107c41" />
+              <path d="M-10.5 -2.5L-2.5 6M-2.5 -2.5L-10.5 6" stroke="#fff" stroke-width="2.8" />
+            </>
+          )}
+          {name === "pdf" && (
+            <>
+              <path class="page" d="M-12 -16H5L12 -9V16H-12Z" />
+              <rect x="-17" y="-3" width="31" height="13" rx="3" fill="#d9232e" />
+              <text x="-1.5" y="7" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">PDF</text>
+            </>
+          )}
+          {name === "receipt" && (
+            <>
+              <path class="page" d="M-12 -16H12V16L8 12.5L4 16L0 12.5L-4 16L-8 12.5L-12 16Z" />
+              <text y="-1" text-anchor="middle" font-size="12" font-weight="700" fill="#0b0b0d">S/</text>
+              <path d="M-7 5H7" stroke="#b9bac2" stroke-width="2" stroke-linecap="round" />
+            </>
+          )}
+          {logos[name].day && (
+            <>
+              <image class="day" href={logos[name].day} x={-s / 2} y={-s / 2} width={s} height={s} />
+              <image class="night" href={logos[name].night} x={-s / 2} y={-s / 2} width={s} height={s} />
+            </>
+          )}
+        </g>
+      );
+    })}
+    <g data-system transform={`translate(${MID} ${MID}) scale(0.8)`}><image href={logo.src} x="-50" y="-50" width="100" height="100" clip-path="url(#corner)" /></g>
+  </svg>
+  <figcaption>{t.caption}</figcaption>
+</figure>
+
+<style>
+  .fusion { width: min(100%, 19rem); margin-inline: auto; }
+  svg { display: block; width: 100%; height: auto; cursor: pointer; }
+  .goo { fill: #e9eaef; }
+  :global([data-theme="dark"]) .goo { fill: #24252e; }
+  .page { fill: #fff; stroke: #c6c8d1; stroke-width: 1; stroke-linejoin: round; }
+  .night, :global([data-theme="dark"]) .day { display: none; }
+  :global([data-theme="dark"]) .night { display: inline; }
+  figcaption { margin-top: 0.5rem; color: var(--soft); font-size: 0.95rem; text-align: center; text-wrap: balance; }
+</style>
+
+<script>
+  import { createFusion } from "@/lib/fusion";
+  createFusion(document.querySelector<HTMLElement>("[data-fusion]")!);
+</script>

@@ -1,8 +1,11 @@
 import { at as offset, createBrain, type Brain } from "./brain";
-import { linksFragment, linksVertex, photoFragment, photoVertex, pointsFragment, pointsVertex } from "./shaders";
+import type { Edge } from "./digits";
+import { compile } from "./gl";
+import { clamp } from "./math";
+import { linksFragment, linksVertex, photoFragment, photoVertex, pointsFragment, pointsVertex, wiresFragment, wiresVertex } from "./shaders";
 
 /**
- * Los mismos puntos forman cada escena 3D de la portada: retrato, ruido, grupos, modelo y cerebro.
+ * Los mismos puntos forman cada escena 3D de la portada: retrato, ruido, grupos, modelo, cerebro y la red que lee números.
  * El avance depende solo del scroll, así que se puede ir y volver sin saltos.
  */
 const STRIDE = 11; // posición 3, normal 3, tamaño 1, color 3, número de paleta 1
@@ -15,11 +18,19 @@ const PALETTES = {
   light: ["#0b0b0d", "#0b0b0d", "#e0162b", "#1668e6", "#12a05c", "#f59b0b", "#7c4dff", "#e0162b"],
   dark: ["#f4f4f5", "#f4f4f5", "#ff4d5a", "#4da3ff", "#3ddc97", "#ffc24b", "#a98bff", "#6a22e8"],
 };
-// Cuadro del afiche, de adelante hacia el fondo: rojo de día, morado azul de noche
-const POSTER = { light: ["#e0162b", "#ff9c8a"], dark: ["#6a22e8", "#4f9dff"] };
+// Capas del relieve, de abajo hacia arriba: rojo de día, morado azul de noche
+const POSTER = { light: ["#8a0719", "#e0162b", "#ffb3a3"], dark: ["#240a78", "#6a22e8", "#6cc0ff"] };
+/** Neuronas de la red que lee números, capa por capa: columnas, filas, separación, posición y color. */
+const LAYERS = [
+  { cols: 20, rows: 20, gap: 0.027, x: -0.68, ink: BLUE, share: 0.4, ease: 0.35 },
+  { cols: 8, rows: 12, gap: 0.052, x: -0.08, ink: BLUE, share: 0.2, ease: 0.16 },
+  { cols: 6, rows: 8, gap: 0.07, x: 0.42, ink: VIOLET, share: 0.15, ease: 0.11 },
+  { cols: 1, rows: 10, gap: 0.112, x: 1.02, ink: RED, share: 0.25, ease: 0.08 },
+];
+const NEURONS = LAYERS.flatMap((l, layer) => Array.from({ length: l.cols * l.rows }, (_, i) => ({ layer, i })));
+const FACING = 0.9; // giro con el que la red mira al visitante
 const POSTER_TOP = 205; // altura de la foto donde empieza el cuadro; la cabeza sobresale
 const rgb = (hex: string): Vec3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Vec3;
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const bell = (x: number, y: number, rx: number, ry = rx) => Math.exp(-((x / rx) ** 2) - (y / ry) ** 2);
 
 function random(seed: number) {
@@ -66,26 +77,19 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
   const steps = story.querySelectorAll<HTMLElement>("[data-step]");
   const born = performance.now();
 
-  const compile = (vertex: string, fragment: string) => {
-    const program = gl.createProgram()!;
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "shader");
-    const names = new Map<string, WebGLUniformLocation | null>();
-    const u = (name: string) => {
-      if (!names.has(name)) names.set(name, gl.getUniformLocation(program, name));
-      return names.get(name)!;
-    };
-    return { program, u };
-  };
-  const dots = compile(pointsVertex, pointsFragment);
-  const links = compile(linksVertex, linksFragment);
-  const picture = compile(photoVertex, photoFragment);
+  const dots = compile(gl, pointsVertex, pointsFragment);
+  const links = compile(gl, linksVertex, linksFragment);
+  const picture = compile(gl, photoVertex, photoFragment);
+  const wires = compile(gl, wiresVertex, wiresFragment);
+  const goal = new Float32Array(NEURONS.length);
+  const glow = new Float32Array(NEURONS.length);
+  const bytes = new Uint8Array(NEURONS.length);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, NEURONS.length, 1, 0, gl.RED, gl.UNSIGNED_BYTE, bytes);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   // Tira con los diez dígitos para la lupa
   const strip = document.createElement("canvas");
@@ -118,10 +122,13 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
 
   let W = 0, H = 0, N = 0, dpr = 1, unit = 280, brainScale = 280;
   let centers: Center[] = [];
-  let pairs: WebGLVertexArrayObject[] = []; // 0-3: escena k → k+1; 4: ruido → retrato (entrada)
+  let pairs: WebGLVertexArrayObject[] = []; // 0-4: escena k → k+1; 5: ruido → retrato (entrada)
   let buffers: WebGLBuffer[] = [];
   let brain: Brain;
   let net: { vao: WebGLVertexArrayObject; lines: number; pulses: number };
+  let places: Vec3[] = [];
+  let edges: Edge[] = [];
+  let web: { vao: WebGLVertexArrayObject; lines: number; pulses: number } | null = null;
   let visible = true;
   let raf = 0;
   const shock = { x: 0, y: 0, at: -1e9 };
@@ -144,7 +151,7 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
 
   function build() {
     buffers.forEach((b) => gl.deleteBuffer(b));
-    [...pairs, net?.vao].forEach((v) => v && gl.deleteVertexArray(v));
+    [...pairs, net?.vao, web?.vao].forEach((v) => v && gl.deleteVertexArray(v));
     buffers = [];
     const wide = innerWidth >= 768;
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -159,7 +166,7 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
     const box = beside ? { x: W * 0.46, y: H * 0.15, w: W * 0.48, h: H * 0.7 } : { x: W * 0.07, y: H * 0.12, w: W * 0.86, h: H * 0.44 };
     // Centros en píxeles desde el medio del lienzo, con y hacia arriba
     const middle: Center = { x: box.x + box.w / 2 - W / 2, y: H / 2 - (box.y + box.h / 2) };
-    centers = [{ x: f.left - c.left + f.width / 2 - W / 2, y: H / 2 - (f.top - c.top + f.height / 2) }, middle, middle, middle, middle];
+    centers = [{ x: f.left - c.left + f.width / 2 - W / 2, y: H / 2 - (f.top - c.top + f.height / 2) }, middle, middle, middle, middle, middle];
     unit = f.width / 2;
 
     const rnd = random(7);
@@ -239,7 +246,42 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
       };
     };
 
-    const scenes = [(i: number) => portrait[i], noise, cluster, surface, mind].map((make) => {
+    // La red que lee números: cada neurona es un grupito de puntos, y las diez respuestas son los propios dígitos
+    const span = Math.min(reach, box.w / 1.4); // la red es más ancha que las demás escenas
+    const across = ([x, y]: [number, number]): Vec3 => [x * Math.cos(FACING), y, x * Math.sin(FACING)]; // de frente a la pantalla
+    places = NEURONS.map(({ layer, i }) => {
+      const { cols, rows, gap, x } = LAYERS[layer];
+      return [x * span, ((rows - 1) / 2 - Math.floor(i / cols)) * gap * span, ((i % cols) - (cols - 1) / 2) * gap * span];
+    });
+    const glyphs = Array.from({ length: 10 }, (_, d) => {
+      const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      g.canvas.width = g.canvas.height = 64;
+      g.font = `700 76px ${getComputedStyle(document.body).fontFamily}`;
+      g.textAlign = "center";
+      g.textBaseline = "alphabetic";
+      g.fillText(String(d), 32, 59);
+      const px = g.getImageData(0, 0, 64, 64).data;
+      return Array.from({ length: 4096 }, (_, q) => q).filter((q) => px[q * 4 + 3] > 128).map((q): [number, number] => [(q % 64) / 64 - 0.5, 0.5 - Math.floor(q / 64) / 64]);
+    });
+    const starts = [0, 400, 496, 544];
+    const reader = (i: number): Point => {
+      let part = (i + 0.5) / N, layer = 0;
+      while (layer < 3 && part >= LAYERS[layer].share) part -= LAYERS[layer++].share;
+      const { cols, rows, gap, ink } = LAYERS[layer];
+      const id = starts[layer] + (i % (cols * rows));
+      const c = places[id];
+      let d: Vec3;
+      if (layer === 3) d = across(glyphs[id - 544][Math.floor(rnd() * glyphs[id - 544].length)].map((v) => (v + (rnd() - 0.5) / 64) * gap * 0.9 * span) as [number, number]);
+      else {
+        // Los píxeles son discos planos; las neuronas, esferas
+        const a = rnd() * Math.PI * 2, w = rnd() * 2 - 1, s = Math.sqrt(1 - w * w), h = Math.sqrt(rnd());
+        const radius = gap * span * (layer ? 0.3 : 0.36);
+        d = layer ? [w * radius, Math.sin(a) * s * radius, Math.cos(a) * s * radius] : [0, Math.sin(a) * h * radius, Math.cos(a) * h * radius];
+      }
+      return { p: c.map((v, q) => v + d[q]) as Vec3, n: c, size: dot * (layer === 3 ? 1.05 : 0.95), rgb: [id, 0, 0], ink };
+    };
+
+    const scenes = [(i: number) => portrait[i], noise, cluster, surface, mind, reader].map((make) => {
       const data = new Float32Array(N * STRIDE);
       for (let i = 0; i < N; i++) {
         const { p, n = [0, 0, 1], size, rgb: color = [0, 0, 0], ink = 0 } = make(i);
@@ -251,7 +293,7 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
     for (let i = 0; i < N; i++) extra.set([rnd(), rnd(), rnd(), rnd()], i * 4);
     const extras = upload(extra);
 
-    pairs = [[0, 1], [1, 2], [2, 3], [3, 4], [1, 0]].map(([a, b]) => {
+    pairs = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [1, 0]].map(([a, b]) => {
       const vao = gl.createVertexArray()!;
       gl.bindVertexArray(vao);
       for (const [scene, x] of [[a, "A"], [b, "B"]] as const) {
@@ -279,13 +321,43 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
     attribute(links.program, "q", 1, 7, 6);
     net = { vao, lines, pulses: brain.links.length };
     gl.bindVertexArray(null);
+    web = null;
+    weave();
     draw();
+  }
+
+  /** Tiende las conexiones de la red. Los pesos llegan después de la página, así que puede tocar esperar. */
+  function weave() {
+    if (!edges.length || !places.length) return;
+    if (web) gl.deleteVertexArray(web.vao);
+    const rows: number[] = [];
+    const add = (e: Edge, k: number) => rows.push(...places[e.from], ...places[e.to], k, e.from, e.weight, e.to);
+    for (const e of edges) { add(e, 0); add(e, 1); }
+    edges.forEach((e, i) => add(e, -0.001 - ((i * 0.618) % 1)));
+    const vao = gl.createVertexArray()!;
+    gl.bindVertexArray(vao);
+    upload(new Float32Array(rows));
+    attribute(wires.program, "a", 3, 10, 0);
+    attribute(wires.program, "b", 3, 10, 3);
+    attribute(wires.program, "k", 4, 10, 6);
+    gl.bindVertexArray(null);
+    web = { vao, lines: edges.length * 2, pulses: edges.length };
+  }
+
+  /** El brillo avanza capa por capa: las del fondo reaccionan más tarde. */
+  function light(now = false) {
+    NEURONS.forEach(({ layer }, i) => {
+      glow[i] += (goal[i] - glow[i]) * (now ? 1 : LAYERS[layer].ease);
+      bytes[i] = glow[i] * 255;
+    });
+    gl.activeTexture(gl.TEXTURE2);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, NEURONS.length, 1, gl.RED, gl.UNSIGNED_BYTE, bytes);
   }
 
   /** 0 = retrato, 1 = ruido... Cada escena se queda quieta un rato antes de cambiar. */
   function progress() {
-    const p = clamp(-story.getBoundingClientRect().top / innerHeight, 0, 4);
-    const k = Math.min(Math.floor(p), 3);
+    const p = clamp(-story.getBoundingClientRect().top / innerHeight, 0, 5);
+    const k = Math.min(Math.floor(p), 4);
     const t = clamp((p - k - 0.12) / 0.7);
     return { k, t: still ? Math.round(t) : t };
   }
@@ -298,6 +370,7 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
       [time * 0.28 + mouse.yaw * 0.6, 0.25 + mouse.pitch * 0.3],
       [0.55 + 0.4 * Math.sin(time * 0.25) + mouse.yaw * 0.5, 0.55 + mouse.pitch * 0.2],
       [0.85 * Math.sin(time * 0.38) + mouse.yaw * 0.6, 0.16 + mouse.pitch * 0.3],
+      [FACING + 0.1 * Math.sin(time * 0.4) + mouse.yaw * 0.22, 0.1 + mouse.pitch * 0.12],
     ][id];
     const [c, s, d, z] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
     // Rx(pitch) · Ry(yaw), por columnas
@@ -312,7 +385,7 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
     let [a, b, pair] = [k, k + 1, k];
     // Al entrar, el retrato nace del ruido
     const intro = still ? 1 : clamp((now - born - 100) / 2300);
-    if (k === 0 && t === 0 && intro < 1) [a, b, pair, t] = [1, 0, 4, intro];
+    if (k === 0 && t === 0 && intro < 1) [a, b, pair, t] = [1, 0, 5, intro];
     const dark = root.dataset.theme === "dark";
     const palette = PALETTES[dark ? "dark" : "light"].map(rgb);
 
@@ -330,6 +403,8 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
     gl.uniform2f(u("oA"), centers[a].x, centers[a].y);
     gl.uniform2f(u("oB"), centers[b].x, centers[b].y);
     gl.uniform2f(u("screen"), W, H);
+    gl.uniform1i(u("acts"), 2);
+    gl.uniform3f(u("idle"), ...rgb(dark ? "#3a3a48" : "#cfd1de"));
     gl.uniform1i(u("idA"), a);
     gl.uniform1i(u("idB"), b);
     gl.uniform1f(u("mixing"), t);
@@ -366,9 +441,10 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
       gl.uniform1f(picture.u("time"), time);
       gl.uniform1f(picture.u("top"), POSTER_TOP);
       gl.uniform2f(picture.u("look"), mouse.yaw + (still ? 0 : 0.25 * Math.sin(time * 0.5)), mouse.pitch);
-      const [front, back] = POSTER[dark ? "dark" : "light"].map(rgb);
-      gl.uniform3f(picture.u("near"), ...front);
-      gl.uniform3f(picture.u("far"), ...back);
+      const [deep, near, far] = POSTER[dark ? "dark" : "light"].map(rgb);
+      gl.uniform3f(picture.u("deep"), ...deep);
+      gl.uniform3f(picture.u("near"), ...near);
+      gl.uniform3f(picture.u("far"), ...far);
       // De la pantalla a píxeles de la foto
       const k558 = unit / 279;
       const onPhoto = (x: number, y: number) => [279 + (x - centers[0].x) / k558, 413 - (y - centers[0].y) / k558] as const;
@@ -386,9 +462,10 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
-    if (b === 4 && t > 0.88) {
+    const mindful = b === 4 ? clamp((t - 0.88) / 0.12) : a === 4 ? 1 - clamp(t / 0.1) : 0;
+    if (mindful > 0) {
       const l = links.u;
-      const alpha = (t - 0.88) / 0.12;
+      const alpha = mindful;
       gl.useProgram(links.program);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -405,6 +482,27 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
       gl.uniform1i(l("round"), 1);
       gl.drawArrays(gl.POINTS, net.lines, net.pulses);
     }
+    if (b === 5 && t > 0.88 && web) {
+      const w = wires.u;
+      const alpha = (t - 0.88) / 0.12;
+      gl.useProgram(wires.program);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniformMatrix3fv(w("r"), false, rotation(5, time));
+      gl.uniform2f(w("o"), centers[5].x, centers[5].y);
+      gl.uniform2f(w("screen"), W, H);
+      gl.uniform1f(w("time"), time);
+      gl.uniform1f(w("dpr"), dpr);
+      gl.uniform1i(w("acts"), 2);
+      gl.uniform4f(w("tint"), ...palette[VIOLET], alpha);
+      gl.bindVertexArray(web.vao);
+      gl.uniform1i(w("round"), 0);
+      gl.drawArrays(gl.LINES, 0, web.lines);
+      if (!still) {
+        gl.uniform1i(w("round"), 1);
+        gl.drawArrays(gl.POINTS, web.lines, web.pulses);
+      }
+    }
     gl.bindVertexArray(null);
   }
 
@@ -417,6 +515,7 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
     lens.y += (mouse.y - lens.y) * 0.22;
     mouse.yaw += (aim.x * live - mouse.yaw) * 0.06;
     mouse.pitch += (aim.y * live - mouse.pitch) * 0.06;
+    if (progress().k === 4) light();
     draw();
     if (!still) wake();
   }
@@ -438,7 +537,7 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
   addEventListener("scroll", onScroll, { passive: true });
   // Repinta en el acto para que el círculo del cambio de tema muestre los colores nuevos
   new MutationObserver(draw).observe(root, { attributeFilter: ["data-theme"] });
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); }).observe(canvas);
+  new IntersectionObserver((all) => { const e = all[all.length - 1]; visible = e.isIntersecting; wake(); }).observe(canvas);
 
   let width = innerWidth;
   let timer = 0;
@@ -469,8 +568,17 @@ export function createPoints(canvas: HTMLCanvasElement, story: HTMLElement, phot
     story.addEventListener("pointerleave", () => { mouse.on = false; });
     // Un clic en cualquier parte del dibujo lanza una onda
     story.addEventListener("click", (e) => {
-      if ((e.target as Element).closest("a, button")) return;
+      if ((e.target as Element).closest("a, button, [data-pad]")) return;
       Object.assign(shock, point(e), { at: performance.now() });
     });
   }
+
+  return {
+    connect(list: Edge[]) { edges = list; weave(); wake(); },
+    /** Brillo de cada neurona, de 0 a 1; vacío las apaga. */
+    think(values: number[] | null) {
+      goal.set(values ?? new Array(NEURONS.length).fill(0));
+      if (still) { light(true); draw(); }
+    },
+  };
 }

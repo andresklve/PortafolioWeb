@@ -1,4 +1,5 @@
 ---
+import Fact from "@/components/Fact.astro";
 import Tech from "@/components/Tech.astro";
 import { dict, rikuy, type Lang } from "@/lib/content";
 type Props = { lang: Lang };
@@ -6,7 +7,7 @@ const { lang } = Astro.props;
 const t = dict[lang].rikuy;
 ---
 
-<section id="rikuy" class="wrap page" data-rikuy data-lang={lang}>
+<section id="rikuy" class="wrap page" data-rikuy data-lang={lang} data-normal={t.normal} data-odd={t.odd}>
   <header>
     <h1 class="page-title name">{rikuy.name}</h1>
     <p class="enter mt-4 max-w-lg text-lg text-pretty text-soft">{t.description}</p>
@@ -17,14 +18,15 @@ const t = dict[lang].rikuy;
   <div class="scene enter" style="--i:2">
     <p class="line">{t.line}</p>
     <div class="stage" data-stage tabindex="0" role="img" aria-label={t.alt}>
-      <canvas data-coins></canvas>
-      <p class="alert" data-alert aria-hidden="true"><strong></strong><span></span></p>
+      <canvas></canvas>
+      <p class="alert" data-alert aria-hidden="true"></p>
     </div>
+    <p class="case" data-case aria-hidden="true"><span></span><strong></strong></p>
     <p class="hint">{t.hint}</p>
   </div>
 
   <ul class="facts">
-    {t.facts.map((f) => <li><strong>{f.title}</strong><span>{f.text}</span></li>)}
+    {t.facts.map((f, i) => <li><Fact index={i} /><strong>{f.title}</strong><span>{f.text}</span></li>)}
   </ul>
   <p class="note">{t.note}</p>
 </section>
@@ -39,9 +41,10 @@ const t = dict[lang].rikuy;
   .stage { position: relative; height: clamp(21rem, 96vw, 34rem); margin-inline: calc(var(--gutter) * -0.6); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .stage:active { cursor: grabbing; }
   canvas { display: block; width: 100%; height: 100%; }
-  .alert { position: absolute; top: 0; left: 0; width: max-content; opacity: 0; pointer-events: none; line-height: 1.3; }
-  .alert strong { display: block; color: var(--accent); font-size: 1.2rem; font-weight: 600; letter-spacing: -0.025em; }
-  .alert span { color: var(--soft); font-size: 1rem; }
+  .alert { position: absolute; top: 0; left: 0; width: max-content; opacity: 0; pointer-events: none; padding: 0.1rem 0.7rem; border-radius: 99px; background: var(--bg); color: var(--accent); font-size: 1.2rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.025em; }
+  .case { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.7rem; min-height: 1.6em; margin-bottom: 0.35rem; font-size: 1.15rem; }
+  .case strong { min-width: 6.2rem; text-align: left; font-weight: 600; color: var(--blue); }
+  .case strong:global(.odd) { color: var(--accent); }
   .hint { color: var(--soft); }
 
   .facts { display: grid; gap: 1.5rem 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
@@ -64,24 +67,25 @@ const t = dict[lang].rikuy;
 </style>
 
 <script>
-  import { alerts, type Lang } from "@/lib/content";
+  import type { Lang } from "@/lib/content";
   const root = document.querySelector<HTMLElement>("[data-rikuy]")!;
   const lang = root.dataset.lang as Lang;
   const stage = root.querySelector<HTMLElement>("[data-stage]")!;
   const label = root.querySelector<HTMLElement>("[data-alert]")!;
+  const ticket = root.querySelector<HTMLElement>("[data-case]")!;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   async function start() {
-    const { createCoins } = await import("@/lib/coins");
-    await document.fonts.ready;
-    const coins = createCoins(root.querySelector("canvas")!, label, (n) => {
-      const a = alerts[n % alerts.length][lang];
-      label.querySelector("strong")!.textContent = a.what;
-      label.querySelector("span")!.textContent = a.why;
+    const { createNetwork } = await import("@/lib/network");
+    const net = createNetwork(root.querySelector("canvas")!, label, lang, (text, odd) => {
+      ticket.querySelector("span")!.textContent = text;
+      const verdict = ticket.querySelector("strong")!;
+      verdict.textContent = odd === null ? "" : odd ? root.dataset.odd! : root.dataset.normal!;
+      verdict.classList.toggle("odd", odd === true);
     });
-    // Arranca con una moneda ya detectada; sin movimiento, se queda en ese instante
-    let time = 24.6, last = 0, raf = 0, visible = true;
-    let yaw = -0.62, pitch = 0, spin = 0;
+    // Sin movimiento, se queda en el instante de una compra ya detectada
+    let time = still ? net.alertAt : 0, last = 0, raf = 0, visible = true;
+    let yaw = -0.6, pitch = 0, spin = 0;
     let drag: { x: number; y: number } | null = null;
     const loop = (now: number) => {
       raf = 0;
@@ -93,7 +97,7 @@ const t = dict[lang].rikuy;
         spin *= Math.exp(-2.6 * dt);
         pitch *= Math.exp(-2 * dt);
       }
-      coins.draw(time, yaw + (still ? 0 : Math.sin(time * 0.35) * 0.09), pitch);
+      net.draw(time, yaw + (still ? 0 : Math.sin(time * 0.35) * 0.09), pitch);
       if (visible && (!still || drag || Math.abs(spin) > 0.01 || Math.abs(pitch) > 0.002)) wake();
     };
     const wake = () => { raf ||= requestAnimationFrame(loop); };
@@ -132,9 +136,9 @@ const t = dict[lang].rikuy;
       else spin = way * 1.6;
       wake();
     });
-    new ResizeObserver(() => { coins.resize(); wake(); }).observe(stage);
-    new MutationObserver(() => { coins.theme(); wake(); }).observe(document.documentElement, { attributeFilter: ["data-theme"] });
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }).observe(stage);
+    new ResizeObserver(() => { net.resize(); wake(); }).observe(stage);
+    new MutationObserver(() => { net.theme(); wake(); }).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    new IntersectionObserver((all) => { const e = all[all.length - 1]; visible = e.isIntersecting; if (visible) wake(); }).observe(stage);
     wake();
   }
   // Sin WebGL queda el resto de la página, sin un hueco vacío

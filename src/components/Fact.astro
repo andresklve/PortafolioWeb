@@ -1,0 +1,79 @@
+---
+/** Dibujo animado de cada punto fuerte de Rikuy, en el orden de `facts` en content.ts. */
+type Props = { index: number };
+const { index } = Astro.props;
+const dots = Array.from({ length: 60 }, (_, i) => ({ x: 14 + (i % 12) * 15.6, y: 16 + Math.floor(i / 12) * 17, d: ((i * 7) % 12) * 0.12 }));
+const ODD = 32;
+const glass = [[118, [16, 38, 62, 84]], [148, [38, 62]], [178, [16, 38, 62, 84]]] as const;
+const wires = glass.slice(1).flatMap(([x, ys], l) => ys.flatMap((y) => glass[l][1].map((v) => ({ x1: glass[l][0], y1: v, x2: x, y2: y }))));
+---
+
+<svg class="fact" viewBox="0 0 200 100" aria-hidden="true">
+  {index === 0 && (
+    <g>
+      <path class="line" d="M48 16 L26 48 M48 16 L70 48 M26 48 L14 84 M26 48 L38 84 M70 48 L58 84 M70 48 L82 84" />
+      <path class="run" pathLength="1" d="M48 16 L70 48 L58 84" />
+      {[[48, 16], [26, 48], [70, 48], [14, 84], [38, 84], [82, 84]].map(([x, y]) => <circle class="node" cx={x} cy={y} r="5.5" />)}
+      <circle class="leaf" cx="58" cy="84" r="5.5" />
+      {wires.map((w) => <line class="line" {...w} />)}
+      {glass.map(([x, ys], l) => ys.map((y) => <circle class="wave" style={`--d:${l * 0.35}s`} cx={x} cy={y} r="5.5" />))}
+    </g>
+  )}
+  {index === 1 && dots.map((p, i) => <circle class={i === ODD ? "odd" : "many"} style={`--d:${p.d}s`} cx={p.x} cy={p.y} r="4.6" />)}
+  {index === 2 && (
+    <g>
+      <circle class="halo" cx="26" cy="50" r="11" />
+      <circle class="alert" cx="26" cy="50" r="11" />
+      <path class="bubble" d="M66 14 H178 a10 10 0 0 1 10 10 V76 a10 10 0 0 1 -10 10 H66 a10 10 0 0 1 -10 -10 V57 L46 50 L56 43 V24 a10 10 0 0 1 10 -10 Z" />
+      {["M72 34 H168", "M72 50 H156", "M72 66 H124"].map((d, i) => <path class="write" pathLength="1" style={`--d:${i * 0.55}s`} d={d} />)}
+    </g>
+  )}
+  {index === 3 && (
+    <g>
+      <path class="line" d="M20 50 H172" />
+      {[20, 70, 120].map((x, i) => <rect class="stop" style={`--d:${0.2 + i * 0.75}s`} x={x - 11} y="39" width="22" height="22" rx="6" />)}
+      <circle class="parcel" cx="20" cy="50" r="5" />
+      <circle class="goal" cx="172" cy="50" r="17" />
+      <path class="tick" pathLength="1" d="M164 50 L170 56 L181 44" />
+    </g>
+  )}
+</svg>
+
+<style>
+  .fact { display: block; width: 100%; max-width: 15rem; margin-bottom: 1.25rem; overflow: visible; }
+  .line { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  .node, .many { fill: var(--cliff); }
+  .wave { fill: var(--blue); }
+  .leaf, .goal, .parcel { fill: var(--violet); }
+  .run { fill: none; stroke: var(--violet); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; }
+  .odd, .alert { fill: var(--accent); }
+  .halo { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .bubble { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  .write { fill: none; stroke: var(--soft); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 1.1; }
+  .stop { fill: var(--bg); stroke: var(--violet); stroke-width: 2; }
+  .tick { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.1; }
+  .odd, .leaf, .goal, .wave { transform-box: fill-box; transform-origin: center; }
+  :global([data-theme="dark"]) .node, :global([data-theme="dark"]) .many { fill: #3a3a48; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .run { animation: trace 4s var(--ease-out) infinite; }
+    .leaf { animation: arrive 4s 0.5s var(--ease-out) infinite both; }
+    .wave { animation: wave 4s var(--d) ease-in-out infinite both; }
+    .many { animation: breathe 4s var(--d) ease-in-out infinite; }
+    .odd { animation: spot 4s ease-in-out infinite; }
+    .halo { animation: halo 2s ease-out infinite; }
+    .write { animation: trace 4.6s var(--d) ease-out infinite both; }
+    .parcel { animation: travel 4s ease-in-out infinite; }
+    .stop { animation: pass 4s var(--d) ease-in-out infinite both; }
+    .goal { animation: arrive 4s 1s var(--ease-out) infinite both; }
+    .tick { animation: trace 4s 1.35s var(--ease-out) infinite both; }
+  }
+  @keyframes trace { 0% { stroke-dashoffset: 1.05; opacity: 0; } 3% { opacity: 1; } 28%, 62% { stroke-dashoffset: 0; opacity: 1; } 72%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes arrive { 0%, 12% { transform: scale(0); } 24% { transform: scale(1.15); } 30%, 62% { transform: none; } 72%, 100% { transform: scale(0); } }
+  @keyframes wave { 0%, 45%, 100% { opacity: 0.25; } 18% { opacity: 1; } }
+  @keyframes breathe { 50% { opacity: 0.45; } }
+  @keyframes spot { 0%, 100% { transform: none; } 30%, 65% { transform: scale(1.9); } }
+  @keyframes halo { 0% { opacity: 0.9; transform: none; } 100% { opacity: 0; transform: scale(2); } }
+  @keyframes travel { 0% { transform: none; opacity: 0; } 5% { opacity: 1; } 48% { transform: translateX(140px); opacity: 1; } 52%, 100% { transform: translateX(152px); opacity: 0; } }
+  @keyframes pass { 0%, 30%, 100% { fill: var(--bg); } 10% { fill: color-mix(in srgb, var(--violet) 45%, var(--bg)); } }
+</style>

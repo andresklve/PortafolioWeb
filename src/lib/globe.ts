@@ -1,4 +1,5 @@
 import earth from "./earth.json";
+import { clamp } from "./math";
 
 /**
  * Planeta de puntos: el lado iluminado es donde ahora mismo es de día, y las señales viajan hasta Lima.
@@ -12,7 +13,6 @@ const CITIES = [
   [4.7, -74.1], [19.4, -99.1], [40.7, -74], [-23.5, -46.6], [-34.6, -58.4], [40.4, -3.7], [39.7, -105],
   [51.5, -0.1], [6.5, 3.4], [43.7, -79.4], [25.8, -80.2], [-33.9, 18.4], [37.8, -122.4], [-33.4, -70.7],
 ];
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const toVec = (lat: number, lon: number): Vec3 => [Math.cos(lat * RAD) * Math.sin(lon * RAD), Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(lon * RAD)];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const lima = toVec(LIMA.lat, LIMA.lon);
@@ -65,7 +65,7 @@ export function createGlobe(canvas: HTMLCanvasElement) {
 
   const paint = () => {
     const style = getComputedStyle(document.documentElement);
-    css = Object.fromEntries(["bg", "ink", "accent", "blue", "amber", "line", "land"].map((k) => [k, style.getPropertyValue(`--${k}`).trim()]));
+    css = Object.fromEntries(["bg", "ink", "accent", "blue", "violet", "line", "land"].map((k) => [k, style.getPropertyValue(`--${k}`).trim()]));
   };
   const measure = () => {
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -118,7 +118,7 @@ export function createGlobe(canvas: HTMLCanvasElement) {
     for (const [key, list] of groups) {
       const depth = +key[1];
       const peru = key[0] === "p";
-      g.fillStyle = peru ? signal : key[0] === "d" ? css.amber : css.blue;
+      g.fillStyle = peru ? signal : key[0] === "d" ? css.violet : css.blue;
       g.globalAlpha = grow * (peru ? 1 : 0.45 + depth * 0.18);
       const size = (r / 330) * (peru ? 2.9 : 1.05 + depth * 0.3);
       g.beginPath();
@@ -256,7 +256,7 @@ export function createGlobe(canvas: HTMLCanvasElement) {
   wake();
   new ResizeObserver(() => { measure(); draw(performance.now()); }).observe(canvas);
   new MutationObserver(() => { paint(); draw(performance.now()); }).observe(document.documentElement, { attributeFilter: ["data-theme"] });
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; last = performance.now(); if (visible) wake(); }).observe(canvas);
+  new IntersectionObserver((all) => { const e = all[all.length - 1]; visible = e.isIntersecting; last = performance.now(); if (visible) wake(); }).observe(canvas);
   setInterval(() => (sun = sunlight()), 60_000);
 
   return {

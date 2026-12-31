@@ -9,32 +9,37 @@ const label = (item: string) => (item === "REST" ? t.stack.rest : item);
 
 <div class="trip" data-trip style={`--stops:${stack.length}`}>
   {stack.map((c, i) => <i class="anchor" id={c.key} style={`--i:${i + 1}`}></i>)}
-  <div class="stage" data-stage>
-    <canvas aria-hidden="true"></canvas>
-    <div class="orbit" aria-hidden="true">
-      {stack.flatMap((c) => c.items).map((item) => (
-        <div class="tool" data-tool={item}><Logo name={item} /><span>{label(item)}</span></div>
-      ))}
-    </div>
-
+  <div class="stage">
     <header class="intro" data-intro>
       <h1 class="page-title title">{t.stack.title}</h1>
-      <p class="enter mt-4 max-w-[17em] text-lg text-balance text-soft md:text-xl">{t.stack.subtitle}</p>
+      <p class="enter mt-4 max-w-[19em] text-lg text-pretty text-soft md:text-xl">{t.stack.subtitle}</p>
     </header>
 
-    {stack.map((c) => (
-      <section class="stop" data-stop>
-        <h2>{t.stack.categories[c.key]}</h2>
-        <ul>
-          {c.items.map((item, i) => (
-            <li style={`--n:${i}`}>
-              <div class="art"><div class="spin"><Logo name={item} solid /></div></div>
-              <p>{label(item)}{item === "PyTorch" && <small>{t.stack.basic}</small>}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))}
+    <div class="scene" data-scene tabindex="0" role="img" aria-label={t.stack.alt}>
+      <div class="tower" data-tower>
+        {stack.map((c) => (
+          <div class="block" data-block>
+            <i class="lid"></i><i class="lid under"></i>
+            {[0, 1, 2, 3].map((k) => (
+              <div class="face" style={`--k:${k}`} data-face>
+                {c.items.map((item) => <span class="mark"><Logo name={item} /></span>)}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="stops">
+      {stack.map((c) => (
+        <section class="stop" data-stop>
+          <h2>{t.stack.categories[c.key]}</h2>
+          <ul>
+            {c.items.map((item) => <li>{label(item)}{item === "PyTorch" && <small>{t.stack.basic}</small>}</li>)}
+          </ul>
+        </section>
+      ))}
+    </div>
 
     <nav class="index" data-index aria-label={t.stack.title}>
       {stack.map((c) => <a href={`#${c.key}`}>{t.stack.categories[c.key]}</a>)}
@@ -43,54 +48,61 @@ const label = (item: string) => (item === "REST" ? t.stack.rest : item);
 </div>
 
 <style>
-  /* Sin animación (o sin JavaScript): la esfera quieta y las categorías una debajo de otra */
-  .trip { position: relative; }
-  .stage { position: relative; user-select: none; }
+  /* Sin animación (o sin JavaScript): la torre quieta y las categorías una debajo de otra */
+  .trip { position: relative; --lid: #e0162b; --side: #f3f3f7; --dark: #14141c; }
+  :global([data-theme="dark"]) .trip { --lid: #6a22e8; --side: #2a2a33; --dark: #000; }
+  .stage { position: relative; }
   .anchor, .index { display: none; }
-  canvas, .orbit { position: absolute; top: 0; left: 0; width: 100%; height: 100svh; }
-  .intro { position: relative; height: 100svh; max-width: 1500px; margin-inline: auto; padding: 6.5rem var(--gutter) 0; pointer-events: none; }
+  .intro { position: relative; z-index: 1; max-width: 1500px; margin-inline: auto; padding: 6.5rem var(--gutter) 0; pointer-events: none; }
   .title { font-size: clamp(3rem, 8.4vw, 8rem); }
 
-  .tool { position: absolute; top: 0; left: 0; width: 96px; height: 96px; visibility: hidden; cursor: grab; }
-  .tool span { position: absolute; top: calc(100% + 0.3rem); left: 50%; translate: -50% 0; font-size: 1.15rem; white-space: nowrap; opacity: var(--name, 0); }
-  .tool:global(.hot) span { font-weight: 600; }
+  .scene { height: 60svh; perspective: 1500px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; outline-offset: -6px; }
+  .scene:global(.dragging) { cursor: grabbing; }
+  .tower, .block { position: absolute; top: 50%; left: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .block { top: 0; left: 0; will-change: transform; }
+  .face, .lid { position: absolute; left: calc(var(--w, 300px) / -2); width: var(--w, 300px); backface-visibility: hidden; }
+  .face { top: calc(var(--h, 54px) / -2); height: var(--h, 54px); display: flex; align-items: center; justify-content: center; gap: calc(var(--h, 54px) * 0.42); border-radius: 4px; background: linear-gradient(rgb(from var(--dark) r g b / var(--shade, 0)) 0 0), var(--side); transform: rotateY(calc(var(--k) * 90deg)) translateZ(calc(var(--w, 300px) / 2)); }
+  .mark { width: calc(var(--h, 54px) * 0.66); height: calc(var(--h, 54px) * 0.66); opacity: calc(1 - var(--dim, 0)); }
+  .lid { top: calc(var(--w, 300px) / -2); height: var(--w, 300px); border-radius: 4px; background: linear-gradient(135deg, var(--lid), color-mix(in srgb, var(--lid) 72%, #fff)); transform: rotateX(90deg) translateZ(calc(var(--h, 54px) / 2)); }
+  .under { background: color-mix(in srgb, var(--lid) 55%, #000); transform: rotateX(-90deg) translateZ(calc(var(--h, 54px) / 2)); }
 
-  .stop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(1.5rem, 5svh, 3.5rem); padding: 4rem var(--gutter); text-align: center; }
-  h2 { font-size: clamp(2.3rem, 6.4vw, 6.2rem); font-weight: 450; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; }
-  ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem clamp(1.5rem, 5vw, 5.5rem); }
-  li { width: min(36vw, 26svh, 15rem); }
-  .art { aspect-ratio: 1; perspective: 900px; }
-  .spin { width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(calc(var(--ry, 0deg) + var(--n) * 14deg)); }
-  li p { margin-top: 1rem; font-size: clamp(1.2rem, 2vw, 1.8rem); letter-spacing: -0.035em; }
-  small { margin-left: 0.5rem; font-size: 0.95rem; letter-spacing: 0; color: var(--soft); }
+  .stops { display: grid; gap: 2.5rem; max-width: 1500px; margin-inline: auto; padding: 3rem var(--gutter) 0; }
+  h2 { padding-bottom: 0.1em; font-size: clamp(2.2rem, 5.2vw, 5.2rem); font-weight: 450; line-height: 1; letter-spacing: -0.055em; text-wrap: balance; }
+  ul { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin-top: 0.8rem; font-size: clamp(1.2rem, 1.9vw, 1.75rem); letter-spacing: -0.035em; color: var(--soft); }
+  small { margin-left: 0.45rem; font-size: 0.95rem; letter-spacing: 0; }
 
-  @media (min-width: 900px) { .intro { display: flex; flex-direction: column; justify-content: center; padding-top: 0; } }
-  @media (max-height: 480px) and (orientation: landscape) { .intro p { max-width: 11rem; } .title { font-size: 2.75rem; } }
-  @media (scripting: none) { canvas, .orbit { display: none; } .intro { height: auto; padding-top: 8rem; } }
+  @media (scripting: none) { .scene { display: none; } }
 
   @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
     .trip { height: calc(100svh + var(--stops) * 75svh); }
     .anchor { display: block; position: absolute; top: calc(var(--i) * 75svh); }
-    .stage { position: sticky; top: 0; height: 100svh; overflow: clip; touch-action: pan-y; cursor: grab; }
-    .stage:global(.dragging), .stage:global(.dragging) .tool { cursor: grabbing; }
-    .stop { position: absolute; inset: 0; opacity: 0; pointer-events: none; padding-block: 5rem 2rem; }
-    .stop:not(:global(.near)) .art { visibility: hidden; }
-    .stop:not(:global(.near)) .art :global(*) { display: none; }
-    .stop:global(.near) { will-change: transform, opacity; }
-
-    @media (min-width: 1100px) {
-      .index { position: absolute; bottom: 2rem; left: max(var(--gutter), calc(50vw - 750px + var(--gutter))); display: grid; opacity: 0; visibility: hidden; }
-      .index:global(.ready) { visibility: visible; }
-      .index a { padding: 0.18rem 0; color: var(--soft); transition: color 0.25s, translate 0.5s var(--ease-out); }
+    .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
+    .intro { position: absolute; inset: 0 0 auto; }
+    .scene { position: absolute; inset: 15rem 0 1rem; height: auto; }
+    .stops { position: absolute; inset: auto 0 0; display: block; padding-top: 0; pointer-events: none; }
+    .stop { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 5svh; visibility: hidden; }
+    @media (max-width: 559px), (orientation: portrait) {
+      .intro { padding-top: 5.5rem; }
+      .scene { inset: 14rem 0 11rem; }
+    }
+    @media (min-width: 560px) and (orientation: landscape) {
+      .intro { inset: 0; display: flex; flex-direction: column; justify-content: center; padding-top: 0; }
+      .scene { inset: 3.5rem 0 0 46%; }
+      .stops { inset: 0; }
+      .stop { bottom: auto; top: 42%; right: 52%; }
+    }
+    @media (min-width: 1100px) and (min-height: 620px) {
+      .index { position: absolute; bottom: 2rem; left: max(var(--gutter), calc(50vw - 750px + var(--gutter))); display: flex; flex-wrap: wrap; gap: 0 1.1rem; max-width: 34rem; opacity: 0; visibility: hidden; transition: opacity 0.4s; font-size: 0.95rem; }
+      .index:global(.ready) { opacity: 1; visibility: visible; }
+      .index a { padding: 0.2rem 0; color: var(--soft); transition: color 0.25s; }
       .index a:hover { color: var(--ink); }
-      .index a[aria-current] { color: var(--accent); translate: 0.6rem 0; }
+      .index a[aria-current] { color: var(--accent); }
     }
     :global(html) { scroll-behavior: smooth; }
   }
 </style>
 
 <script>
-  import { flows } from "@/lib/content";
-  import { createOrbit } from "@/lib/orbit";
-  createOrbit(document.querySelector<HTMLElement>("[data-trip]")!, flows);
+  import { createTower } from "@/lib/tower";
+  createTower(document.querySelector<HTMLElement>("[data-trip]")!);
 </script>
