@@ -1,0 +1,291 @@
+---
+import Tech from "@/components/Tech.astro";
+import { classify } from "@/lib/classify";
+import { dict, reclamaya, reports, type Lang } from "@/lib/content";
+import peru from "@/lib/peru.json";
+import Rikuy from "@/views/Rikuy.astro";
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const t = dict[lang].projects;
+const cats = Object.entries(t.categories);
+
+const regions = peru.regions.map((r) => {
+  const report = reports[r.id];
+  if (!report) throw new Error(`Falta el reclamo de ${r.name}`);
+  const [top] = classify(report).scores;
+  if (!top.confidence) throw new Error(`El reclamo de ${r.name} no tiene categoría`);
+  return { ...r, report, category: top.category };
+});
+const first = regions.find((r) => r.id === "lima")!;
+const depth = 13;
+---
+
+<Rikuy lang={lang} />
+<section id="reclamaya" class="wrap page" data-project>
+  <header>
+    <h2 class="name">{reclamaya.name}</h2>
+    <p class="enter mt-4 max-w-lg text-lg text-pretty text-soft">{t.description}</p>
+    <div class="enter" style="--i:1">
+      <Tech groups={reclamaya.made.map((g) => ({ label: t.made[g.key], items: g.items.map((logo) => ({ logo, note: logo === "Gemini" ? t.studio : undefined })) }))} />
+    </div>
+    <p class="enter mt-4 flex flex-wrap gap-x-7 gap-y-2 text-lg" style="--i:1">
+      <a class="link" href={reclamaya.repo} target="_blank" rel="noopener noreferrer">{t.repo} ↗</a>
+    </p>
+  </header>
+
+  <div class="panel enter" style="--i:2" data-panel data-category={first.category}>
+    <p class="mb-5 text-lg">{t.hint}</p>
+    <label for="report" class="text-soft">{t.report} <span data-name>{first.name}</span></label>
+    <div class="field">
+      <div class="marks" data-marks aria-hidden="true"></div>
+      <textarea id="report" lang="es" rows="3" maxlength="120" spellcheck="false" data-input>{first.report}</textarea>
+    </div>
+    <p class="verdict" aria-live="polite"><strong data-label></strong> <span class="text-soft" data-confidence data-text={t.confidence} data-none={t.none}></span></p>
+  </div>
+
+  <div class="scene" data-scene>
+    <div class="tilt" data-tilt>
+      <svg class="country" viewBox={`-10 -40 ${peru.width + 20} 1070`} role="group" aria-label={t.map}>
+        <defs><path id="land" d={peru.outline} /></defs>
+        <g class="cliff" aria-hidden="true">{Array.from({ length: depth }, (_, i) => <use href="#land" y={(depth - i) * 2} />)}</g>
+        <g data-regions>
+          {regions.map((r) => (
+            <path class="region" style={`--y:${r.y / 1000}`} d={r.d} data-region={r.id} data-name={r.name} data-x={r.x} data-y={r.y} data-report={r.report} data-category={r.category} role="button" tabindex="0" aria-label={r.name} aria-pressed="false" />
+          ))}
+        </g>
+        <g data-lift aria-hidden="true"></g>
+      </svg>
+      <svg class="pins" viewBox={`-10 -40 ${peru.width + 20} 1070`} aria-hidden="true">
+        {regions.map((r) => (
+          <g transform={`translate(${r.x} ${r.y})`}>
+            <g class="pin" style={`--y:${r.y / 1000}`} data-pin={r.id} data-category={r.category}>
+              <circle class="ring" r="16" />
+              <path d="M0 0C-5-12-15-18-15-31a15 15 0 0 1 30 0C15-18 5-12 0 0z" />
+              <circle class="hole" cy="-31" r="5.5" />
+            </g>
+          </g>
+        ))}
+      </svg>
+      <p class="tag" data-tag aria-hidden="true"></p>
+    </div>
+  </div>
+
+  <div class="foot enter" style="--i:3">
+    <ul>
+      {cats.map(([key, label]) => <li><button type="button" data-filter={key} data-category={key} aria-pressed="false"><i aria-hidden="true"></i>{label}</button></li>)}
+    </ul>
+    <p class="mt-4 max-w-lg text-[15px] text-pretty text-soft">{t.note}</p>
+  </div>
+</section>
+
+<style>
+  .page { display: grid; gap: 2.25rem; padding-top: 6.5rem; }
+  .page > * { min-width: 0; }
+  .name { padding-bottom: 0.1em; font-size: clamp(3rem, 6.4vw, 6.4rem); font-weight: 450; line-height: 0.98; letter-spacing: -0.055em; }
+
+  .page :global([data-category="roads"]) { --c: var(--accent); }
+  .page :global([data-category="light"]) { --c: var(--amber); }
+  .page :global([data-category="waste"]) { --c: var(--green); }
+  .page :global([data-category="safety"]) { --c: var(--violet); }
+  .page :global([data-category="water"]) { --c: var(--blue); }
+  .page :global([data-category=""]) { --c: var(--soft); }
+
+  /* El texto resaltado va detrás de un textarea transparente, con la misma tipografía */
+  .field { position: relative; margin-top: 0.5rem; border-bottom: 2px solid var(--c); transition: border-color 0.3s; }
+  textarea, .marks { display: block; width: 100%; padding: 0 0 0.7rem; font: 450 clamp(1.45rem, 2.3vw, 2.15rem) / 1.2 var(--font-sans); letter-spacing: -0.035em; white-space: pre-wrap; overflow-wrap: break-word; }
+  textarea { position: relative; height: calc(3.6em + 0.7rem); resize: none; outline: none; background: none; color: var(--ink); }
+  .marks { position: absolute; inset: 0; color: transparent; }
+  .marks :global(mark) { color: transparent; border-radius: 4px; background: color-mix(in srgb, var(--c) 28%, transparent); }
+  .verdict { margin-top: 0.8rem; font-size: 1.15rem; }
+  .verdict strong { font-weight: 600; color: var(--c); transition: color 0.3s; }
+
+  .scene { perspective: 1400px; }
+  .tilt { position: relative; width: 100%; max-width: 30rem; margin-inline: auto; transform: rotateX(calc(14deg - var(--my, 0) * 7deg)) rotateY(calc(var(--mx, 0) * 9deg)); transition: transform 0.5s var(--ease-out); }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .pins { position: absolute; inset: 0; pointer-events: none; }
+
+  .cliff { fill: var(--cliff); }
+  .region { fill: var(--land); stroke: var(--bg); stroke-width: 2; stroke-linejoin: round; cursor: pointer; outline: none; transition: fill 0.25s; }
+  .region:hover, .region:focus-visible { fill: color-mix(in srgb, var(--c) 45%, var(--land)); }
+  .region:focus-visible { stroke: var(--ink); stroke-width: 4; }
+  [data-lift] { pointer-events: none; }
+  [data-lift] :global(.block) { transition: transform 0.5s var(--ease-out); }
+  [data-lift] :global(.wall) { fill: color-mix(in srgb, var(--c) 62%, #000); }
+  [data-lift] :global(.roof) { fill: var(--c); }
+
+  .pin { pointer-events: auto; cursor: pointer; transition: transform 0.5s var(--ease-out), opacity 0.3s; }
+  .pin path { fill: var(--c); stroke: var(--bg); stroke-width: 2.5; transition: fill 0.3s; }
+  .hole { fill: var(--bg); }
+  .ring { pointer-events: none; fill: none; stroke: var(--c); stroke-width: 3; opacity: 0; }
+  .pin:global(.on) { transform: translateY(-26px) scale(1.7); }
+  .pin:global(.on) path { fill: var(--ink); }
+  .pin:global(.dim) { opacity: 0.12; }
+  .tag { position: absolute; z-index: 2; padding: 0.25rem 0.7rem; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: 0.95rem; white-space: nowrap; translate: -50% -100%; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+  .tag:global(.show) { opacity: 1; }
+
+  .foot ul { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
+  .foot button { display: flex; align-items: center; gap: 0.5rem; min-height: 40px; color: var(--soft); transition: color 0.2s; }
+  .foot i { width: 0.7rem; height: 0.7rem; border-radius: 9px; background: var(--c); transition: width 0.4s var(--ease-out); }
+  .foot button:hover { color: var(--ink); }
+  .foot button[aria-pressed="true"] { color: var(--c); }
+  .foot button[aria-pressed="true"] i { width: 1.6rem; }
+
+  @media (min-width: 900px) {
+    .page { grid-template: "head map" auto "panel map" auto "foot map" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem 4rem; min-height: 100svh; padding-block: max(5.5rem, 11svh) 1rem; }
+    header { grid-area: head; }
+    .panel { grid-area: panel; max-width: 36rem; }
+    .foot { grid-area: foot; }
+    .scene { grid-area: map; align-self: start; margin-top: -2svh; }
+    .tilt { max-width: none; width: min(100%, 55svh); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* El mapa espera a que llegues a él para aparecer */
+    @media (scripting: enabled) { .page:not(:global(.seen)) :is(.enter, .cliff, .region, .pin) { animation-play-state: paused !important; } }
+    .cliff, .region { animation: rise 0.8s var(--ease-out) backwards; animation-delay: calc(var(--y, 0) * 0.5s); }
+    .page:not(:global(.ready)) .pin { animation: drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: calc(0.55s + var(--y) * 0.7s); }
+    .pin:global(.on) .ring { animation: ping 1.8s ease-out infinite; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tilt, .pin, [data-lift] :global(.block) { transition: none; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(60px); } }
+  @keyframes drop { from { opacity: 0; transform: translateY(-140px); } }
+  @keyframes ping { from { opacity: 0.8; transform: scale(0.4); } to { opacity: 0; transform: scale(1.8); } }
+</style>
+
+<script>
+  import { classify } from "@/lib/classify";
+  const NS = "http://www.w3.org/2000/svg";
+  const LIFT = 26;
+  const root = document.querySelector<HTMLElement>("[data-project]")!;
+  const $ = <T extends Element>(q: string) => root.querySelector<T>(q)!;
+  const panel = $<HTMLElement>("[data-panel]");
+  const input = $<HTMLTextAreaElement>("[data-input]");
+  const marks = $<HTMLElement>("[data-marks]");
+  const confidence = $<HTMLElement>("[data-confidence]");
+  const lift = $<SVGGElement>("[data-lift]");
+  const tilt = $<HTMLElement>("[data-tilt]");
+  const tag = $<HTMLElement>("[data-tag]");
+  const regions = [...root.querySelectorAll<SVGPathElement>("[data-region]")];
+  const filters = [...root.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+  const pinOf = (r: SVGPathElement) => $<SVGGElement>(`[data-pin="${r.dataset.region}"]`);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let current = regions.find((r) => r.dataset.region === "lima")!;
+  let block: SVGGElement | null = null;
+  let filter = "";
+
+  const dim = () => regions.forEach((r) => pinOf(r).classList.toggle("dim", !!filter && r.dataset.category !== filter));
+
+  /** Clasifica el texto de la región elegida y pinta con su color el panel, el pin y el bloque. */
+  const read = () => {
+    const text = input.value;
+    const { scores, matches } = classify(text);
+    const top = scores[0];
+    const category = top.confidence ? top.category : "";
+    marks.replaceChildren();
+    let last = 0;
+    for (const m of matches) {
+      // Se resalta la palabra completa, aunque la regla solo busque su raíz
+      while (m.start > 0 && /\p{L}/u.test(text[m.start - 1])) m.start--;
+      while (m.end < text.length && /\p{L}/u.test(text[m.end])) m.end++;
+      if (m.start < last) continue;
+      const mark = document.createElement("mark");
+      mark.textContent = text.slice(m.start, m.end);
+      marks.append(text.slice(last, m.start), mark);
+      last = m.end;
+    }
+    marks.append(text.slice(last));
+    current.dataset.report = text;
+    [panel, current, pinOf(current), block].forEach((el) => el && (el.dataset.category = category));
+    $("[data-label]").textContent = category ? filters.find((f) => f.dataset.filter === category)!.textContent : "";
+    confidence.textContent = category ? `${Math.round(top.confidence * 100)} % ${confidence.dataset.text}` : text.trim() ? confidence.dataset.none! : "";
+    dim();
+  };
+
+  const raise = (region: SVGPathElement) => {
+    const old = block;
+    if (old) {
+      old.style.transform = "";
+      setTimeout(() => old.remove(), still ? 0 : 260);
+    }
+    block = document.createElementNS(NS, "g");
+    block.setAttribute("class", "block");
+    for (let i = 0; i <= LIFT; i += 2) {
+      const slice = document.createElementNS(NS, "path");
+      slice.setAttribute("d", region.getAttribute("d")!);
+      slice.setAttribute("class", i === LIFT ? "roof" : "wall");
+      slice.setAttribute("transform", `translate(0 ${LIFT - i})`);
+      block.append(slice);
+    }
+    lift.append(block);
+    block.getBoundingClientRect();
+    block.style.transform = `translateY(${-LIFT}px)`;
+  };
+
+  const choose = (region: SVGPathElement) => {
+    pinOf(current).classList.remove("on");
+    current.setAttribute("aria-pressed", "false");
+    current = region;
+    const pin = pinOf(region);
+    pin.classList.add("on");
+    pin.parentElement!.parentElement!.append(pin.parentElement!);
+    region.setAttribute("aria-pressed", "true");
+    $("[data-name]").textContent = region.dataset.name!;
+    input.value = region.dataset.report!;
+    raise(region);
+    read();
+  };
+
+  const name = (region: SVGPathElement | null) => {
+    // La región elegida ya tiene su nombre en el panel
+    const show = !!region && region !== current;
+    tag.classList.toggle("show", show);
+    if (!show) return;
+    const view = $<SVGSVGElement>(".country").viewBox.baseVal;
+    tag.textContent = region.dataset.name!;
+    tag.style.left = `${((+region.dataset.x! - view.x) / view.width) * 100}%`;
+    tag.style.top = `${((+region.dataset.y! - view.y - 60) / view.height) * 100}%`;
+  };
+
+  for (const r of regions) {
+    r.addEventListener("click", () => { choose(r); name(r); });
+    r.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      choose(r);
+      name(r);
+    });
+    r.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && name(r));
+    r.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && name(null));
+    const pin = pinOf(r);
+    pin.addEventListener("click", () => { choose(r); name(r); });
+    pin.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && name(r));
+    pin.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && name(null));
+    r.addEventListener("focus", () => name(r));
+    r.addEventListener("blur", () => name(null));
+  }
+  input.addEventListener("input", read);
+  filters.forEach((f) =>
+    f.addEventListener("click", () => {
+      filter = filter === f.dataset.filter ? "" : f.dataset.filter!;
+      filters.forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.filter === filter)));
+      dim();
+    }),
+  );
+  if (!still)
+    root.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      tilt.style.setProperty("--mx", ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+      tilt.style.setProperty("--my", ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+    });
+
+  read();
+  // La primera región se levanta cuando el mapa ya terminó de aparecer
+  new IntersectionObserver(([e], watch) => {
+    if (!e.isIntersecting) return;
+    watch.disconnect();
+    root.classList.add("seen");
+    setTimeout(() => {
+      root.classList.add("ready");
+      if (!block) choose(current);
+    }, still ? 0 : 1900);
+  }, { rootMargin: "0px 0px -25% 0px" }).observe(root);
+</script>

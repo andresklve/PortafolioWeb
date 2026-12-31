@@ -1,0 +1,43 @@
+---
+import { dict, routes, type Lang, type RouteId } from "@/lib/content";
+import Clock from "./Clock.astro";
+type Props = { lang: Lang; route: RouteId };
+const { lang, route } = Astro.props;
+const t = dict[lang];
+const next = routes[(routes.findIndex((r) => r.id === route) + 1) % routes.length];
+---
+
+<footer class="wrap mt-32 md:mt-48">
+  <a href={next[lang]} data-next={next.id} class="next group block border-t border-line py-10 md:py-14">
+    <span class="text-soft">{t.nextPage}</span>
+    <span class="mt-4 flex items-center justify-between gap-6">
+      <span data-next-title class="pb-[0.12em] text-[clamp(2.6rem,8.4vw,8rem)] leading-[0.98] font-[450] tracking-[-0.055em] transition-colors duration-300 group-hover:text-accent">{t.nav[next.id]}</span>
+      <svg class="arrow w-[clamp(2.2rem,5.5vw,5rem)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7" /></svg>
+    </span>
+  </a>
+  <div class="flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line py-8 text-sm text-soft">
+    <span>© {new Date().getFullYear()} {t.footer}</span>
+    <span>{t.hero.location}, <Clock /></span>
+  </div>
+</footer>
+
+<style>
+  .arrow { transition: transform 0.6s var(--ease-out), color 0.3s; }
+  .next:hover .arrow { transform: translateX(-1.5rem) rotate(-45deg); color: var(--accent); }
+</style>
+
+<script>
+  // Al ir a la página siguiente, la palabra gigante vuela y se convierte en su título
+  const link = document.querySelector<HTMLAnchorElement>("[data-next]")!;
+  const word = link.querySelector<HTMLElement>("[data-next-title]")!;
+  const heading = document.querySelector<HTMLElement>(".page-title");
+  link.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || link.dataset.next === "home") return;
+    if (heading) heading.style.viewTransitionName = "none";
+    word.style.viewTransitionName = "title";
+  });
+  addEventListener("pageshow", () => {
+    word.style.viewTransitionName = "";
+    if (heading) heading.style.viewTransitionName = "";
+  });
+</script>

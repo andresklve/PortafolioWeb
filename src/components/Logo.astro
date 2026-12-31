@@ -1,0 +1,28 @@
+---
+/** Logo PNG de una herramienta. Con `solid` se apilan capas para darle grosor y poder girarlo en 3D. */
+type Props = { name: string; solid?: boolean };
+const { name, solid } = Astro.props;
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/tools/*.png", { eager: true });
+const find = (id: string) => files[`../assets/tools/${id}.png`]?.default;
+const id = name.toLowerCase().replaceAll(" ", "-");
+const light = find(id);
+if (!light) throw new Error(`Falta el logo de ${name}`);
+const dark = find(`${id}-dark`) ?? light;
+// Los logos apaisados necesitan más tamaño para leerse igual
+const scale = { xgboost: 1.3, "scikit-learn": 1.2, docker: 1.15 }[id] ?? 1;
+const layers = solid ? 13 : 1;
+---
+
+<div class:list={["logo", solid && "solid"]} style={`--day:url(${light.src});--night:url(${dark.src});--s:${scale}`} aria-hidden="true">
+  {Array.from({ length: layers }, (_, i) => <i class:list={{ edge: solid && i > 0 && i < layers - 1 }} style={solid && `--z:${i - (layers - 1) / 2}`}></i>)}
+</div>
+
+<style>
+  .logo { scale: var(--s); position: relative; width: 100%; height: 100%; }
+  i { position: absolute; inset: 0; background: var(--day) center / contain no-repeat; }
+  :global([data-theme="dark"]) i { background-image: var(--night); }
+  .solid, .solid i { transform-style: preserve-3d; }
+  .solid i { transform: translateZ(calc(var(--z) * 2.2px)); }
+  @media (max-width: 639px) { .solid { scale: 0.98; } }
+  .solid .edge { filter: brightness(0.62); }
+</style>

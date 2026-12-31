@@ -1,0 +1,26 @@
+---
+/** Con qué está hecho un proyecto: grupos de herramientas con su logo. */
+import Logo from "@/components/Logo.astro";
+type Props = { groups: { label: string; items: { logo: string; text?: string; note?: string }[] }[] };
+const { groups } = Astro.props;
+---
+
+<dl class="made">
+  {groups.map((group) => (
+    <div>
+      <dt>{group.label}</dt>
+      <dd>{group.items.map((t) => <span class="tech"><span class="icon"><Logo name={t.logo} /></span>{t.text ?? t.logo}{t.note && <span class="text-soft">{t.note}</span>}</span>)}</dd>
+    </div>
+  ))}
+</dl>
+
+<style>
+  .made { display: grid; gap: 0.7rem; margin-top: 1.25rem; }
+  .made div { display: grid; gap: 0.3rem; }
+  .made dt { color: var(--soft); }
+  .made dd { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; }
+  .tech { display: flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+  .icon { width: 1.5rem; height: 1.5rem; transition: transform 0.5s var(--ease-out); }
+  .tech:hover .icon { transform: scale(1.45) rotate(-8deg); }
+  @media (min-width: 640px) { .made div { grid-template-columns: 7rem 1fr; } }
+</style>

@@ -1,0 +1,122 @@
+---
+import { Image } from "astro:assets";
+import photo from "@/assets/carlos.png";
+import { dict, pathFor, type Lang } from "@/lib/content";
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const t = dict[lang];
+---
+
+<div class="story" data-story>
+  <div class="track"><div class="stage">
+    <canvas data-canvas aria-hidden="true"></canvas>
+    <div class="frame" data-frame>
+      <Image src={photo} alt="Carlos Andres Infantas Galindo" width={558} quality="max" loading="eager" fetchpriority="high" data-photo />
+    </div>
+  </div></div>
+
+  <section class="step hero">
+    <h1 aria-label="Carlos Andres Infantas Galindo">
+      <span class="big" aria-hidden="true">{["Carlos", "Andres"].map((w, i) => <span class="line"><span style={`--i:${i}`}>{w}</span></span>)}</span>
+      <span class="line last" aria-hidden="true"><span style="--i:3">Infantas Galindo</span></span>
+    </h1>
+    <p class="intro enter" style="--i:7">{t.hero.intro}</p>
+    <div class="side enter" style="--i:8">
+      <p class="lens"><span class="mouse">{t.hero.lens}</span><span class="touch">{t.hero.lensTouch}</span></p>
+      <p class="links">
+        <a class="link" href={pathFor("projects", lang)}>{t.hero.ctaProjects}</a>
+        <a class="link" href={pathFor("contact", lang)}>{t.hero.ctaContact}</a>
+      </p>
+    </div>
+  </section>
+
+  {t.story.map((s) => (
+    <section class="step" data-step={s.id}>
+      <p class="say">{s.text}{s.rest && <span class="mt-6 block text-xl leading-snug tracking-[-0.02em] text-soft md:text-2xl">{s.rest}</span>}</p>
+    </section>
+  ))}
+</div>
+
+<style>
+  .story { position: relative; }
+  /* La pista mide lo mismo que la historia: el lienzo se va con ella y nunca pisa lo que sigue */
+  .track { position: absolute; inset: 0; }
+  .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .frame { pointer-events: none; position: absolute; left: 50%; bottom: 14.5rem; height: min(calc(100svh - 24rem), 118vw); aspect-ratio: 558 / 826; translate: -50% 0; }
+  /* Si no hay WebGL: la foto sobre un cuadro plano, con la misma composición */
+  .frame img { position: relative; width: 100%; height: 100%; opacity: 0; background: linear-gradient(#e0162b 0 0) bottom / 100% 75.2% no-repeat; }
+  :global([data-theme="dark"]) .frame img { background-image: linear-gradient(#6a22e8 0 0); }
+  .story:global(.photo:not(.moved)) .frame img { opacity: 1; }
+
+  .step { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100svh; padding: 0 var(--gutter) 9svh; max-width: 1500px; margin-inline: auto; pointer-events: none; }
+  .step > * { pointer-events: auto; }
+  .hero { justify-content: space-between; padding-top: 5.2rem; padding-bottom: 1.5rem; }
+  /* La portada se va antes de que la foto se deshaga en puntos */
+  .hero { transition: opacity 0.3s, visibility 0.3s; }
+  .story:global(.away) .hero { opacity: 0; visibility: hidden; }
+  h1 { font-weight: 450; line-height: 0.98; letter-spacing: -0.055em; white-space: nowrap; }
+  .big { display: flex; gap: 0.22em; font-size: min(14.4vw, 5rem); }
+  .last { font-size: min(8.4vw, 3rem); }
+  .intro { color: var(--soft); font-size: 1.05rem; line-height: 1.35; text-wrap: pretty; margin-top: auto; }
+  .links { display: flex; flex-wrap: wrap; gap: 0 1.75rem; font-size: 1.1rem; }
+  .links a { padding-top: 0.9rem; }
+  .lens { margin-top: 0.75rem; }
+  .mouse { display: none; }
+  .line { display: block; overflow: clip; padding-bottom: 0.16em; margin-bottom: -0.16em; }
+  .line > span { display: block; }
+  .say { max-width: 15em; font-size: clamp(2rem, 4.3vw, 4.3rem); font-weight: 450; line-height: 1.04; letter-spacing: -0.045em; text-wrap: balance; }
+
+  @media (max-width: 359px) { .frame { bottom: 16.5rem; height: calc(100svh - 26rem); } }
+  @media (max-width: 767px), (orientation: portrait) {
+    @media (scripting: enabled) {
+      /* En vertical el texto no viaja con el scroll: aparece y desaparece debajo del dibujo */
+      .story:not(:global(.photo)) .step:not(:last-child) .say { position: fixed; top: 66svh; left: var(--gutter); right: var(--gutter); max-width: 15em; opacity: 0; }
+      .story:not(:global(.photo)) .step:global(.on) .say { opacity: 1; }
+    }
+  }
+  @media (min-width: 768px) {
+    .frame { height: min(calc(100svh - 28.5rem), 118vw); }
+  }
+  @media (min-width: 768px) and (orientation: portrait) { .story:not(:global(.photo)) .step:not(:last-child) .say { top: 76svh; font-size: 3rem; } }
+  @media (max-height: 680px) and (orientation: portrait) { .say { font-size: 1.6rem; } .say span { margin-top: 0.9rem; font-size: 1rem; } }
+  @media (min-width: 768px) and (orientation: landscape) {
+    .step:not(.hero) { justify-content: center; padding-bottom: 0; }
+    .say { max-width: 40%; }
+    .frame { bottom: 0; height: min(84svh, 60vw); }
+    /* El nombre se abre a los dos lados del afiche */
+    .hero { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; column-gap: var(--poster); --poster: calc(min(84svh, 60vw) * 0.6755 + 4vw); padding-top: 0; padding-bottom: 4.5svh; }
+    h1 { display: contents; }
+    .big { grid-column: 1 / -1; align-self: center; justify-content: space-between; font-size: min(9.2vw, 9rem, calc((min(100vw, 1500px) - 2 * var(--gutter) - var(--poster)) / 6.6)); }
+    .last { grid-area: 2 / 1; align-self: start; font-size: clamp(1.5rem, 2.6vw, 2.5rem); }
+    .intro { grid-area: 2 / 1; margin: calc(clamp(1.5rem, 2.6vw, 2.5rem) + 0.9rem) 0 0; max-width: 21rem; }
+    .side { grid-area: 2 / 2; align-self: end; display: grid; justify-items: end; text-align: right; }
+    .lens { margin: 0; max-width: 15rem; color: var(--soft); }
+    .links { flex-direction: column; align-items: flex-end; gap: 0.75rem; margin-top: 1.1rem; font-size: 1.125rem; }
+    .links a { padding-top: 0; }
+  }
+  @media (hover: hover) and (pointer: fine) { .mouse { display: inline; } .touch { display: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .line > span { animation: up 1.1s var(--ease-out) both; animation-delay: calc(0.35s + var(--i) * 0.1s); }
+    .say { opacity: 0; transform: translateY(2rem); transition: opacity 0.6s, transform 0.9s var(--ease-out); }
+    .step:global(.on) .say { opacity: 1; transform: none; }
+  }
+  @media (scripting: none) { .say { opacity: 1; transform: none; } .frame img { opacity: 1; } }
+  @keyframes up { from { transform: translateY(110%); } }
+
+</style>
+
+<script>
+  import { createPoints } from "@/lib/points";
+  const story = document.querySelector<HTMLElement>("[data-story]")!;
+  const photo = story.querySelector<HTMLImageElement>("[data-photo]")!;
+  photo.decode()
+    .then(() => {
+      createPoints(story.querySelector("[data-canvas]")!, story, photo, story.querySelector("[data-frame]")!);
+    })
+    .catch(() => {
+      // Sin WebGL se muestra la foto y el texto, sin animación
+      story.classList.add("photo");
+      story.querySelectorAll("[data-step]").forEach((s) => s.classList.add("on"));
+    });
+</script>

@@ -1,0 +1,119 @@
+---
+import Logo from "@/components/Logo.astro";
+import { dict, links, type Lang } from "@/lib/content";
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const c = dict[lang].contact;
+const ways = [
+  { logo: "WhatsApp", name: "WhatsApp", href: links.whatsapp, sub: links.phone, color: "#1fb855" },
+  { logo: "Email", name: c.email, href: `mailto:${links.email}`, sub: links.email, color: "var(--accent)" },
+  { logo: "LinkedIn", name: "LinkedIn", href: links.linkedin, sub: "in/andresinfantass", color: "var(--blue)" },
+  { logo: "GitHub", name: "GitHub", href: links.github, sub: "@andresklve", color: "var(--violet)" },
+];
+// Sin archivo todavía: es un botón que no abre nada
+const Cv = links.cv ? "a" : "button";
+---
+
+<section class="wrap contact">
+  <div class="info">
+    <h1 class="page-title title">{c.title}</h1>
+    <ul>
+      {ways.map((w, i) => (
+        <li class="enter" style={`--i:${i + 1};--c:${w.color}`} data-way>
+          <a href={w.href} {...w.logo === "Email" ? {} : { target: "_blank", rel: "noopener noreferrer" }}>
+            <span class="icon"><Logo name={w.logo} /></span>
+            <span class="text"><strong>{w.name}</strong><span>{w.sub}</span></span>
+          </a>
+          {w.logo === "Email" && <button type="button" data-copy={links.email} data-done={c.copied} aria-live="polite">{c.copy}</button>}
+        </li>
+      ))}
+      <li class="enter" style="--i:5;--c:var(--amber)" data-way>
+        <Cv class="row" {...links.cv ? { href: links.cv, download: true } : { type: "button", "data-soon": true, "aria-disabled": "true" }}>
+          <span class="icon sheet"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="page" d="M11 3h18l10 10v28a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z" /><path class="fold" d="M29 3v10h10z" /><path class="arrow" d="M23 19v15m-7-6.5 7 7 7-7" /></svg></span>
+          <span class="text"><strong>{c.cv}</strong><span>{links.cv ? "PDF" : c.soon}</span></span>
+        </Cv>
+      </li>
+    </ul>
+  </div>
+  <div class="planet">
+    <canvas data-globe aria-hidden="true"></canvas>
+    <p class="hint" aria-hidden="true">{c.globe}</p>
+  </div>
+</section>
+
+<style>
+  .contact { padding-top: 7rem; }
+  ul { display: grid; gap: 0.35rem; margin-top: 1.75rem; }
+  li { display: flex; align-items: center; gap: clamp(0.6rem, 2vw, 1.25rem); }
+  .row, li a { display: flex; text-align: left; align-items: center; gap: clamp(0.8rem, 2vw, 1.1rem); min-height: 72px; }
+  .icon { flex: none; width: 3rem; height: 3rem; transition: transform 0.6s var(--ease-out); }
+  .text { transition: transform 0.6s var(--ease-out); }
+  .text span { color: var(--soft); }
+  strong { display: block; font-size: clamp(1.6rem, 2.7vw, 2.5rem); font-weight: 450; line-height: 1.08; letter-spacing: -0.045em; transition: color 0.25s; }
+  li :is(a, .row):is(:hover, :focus-visible) .icon { transform: perspective(300px) rotateY(360deg) scale(1.12); }
+  li :is(a, .row):is(:hover, :focus-visible) .text { transform: translateX(0.5rem); }
+  li :is(a, .row):is(:hover, :focus-visible) strong { color: var(--c); }
+  .sheet .page { fill: var(--amber); }
+  .sheet .fold { fill: color-mix(in srgb, var(--amber) 45%, var(--bg)); }
+  .sheet .arrow { fill: none; stroke: var(--bg); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .row:hover .arrow { animation: fall 0.7s var(--ease-out); }
+  .row:global(.nudge) .sheet { animation: nudge 0.45s; }
+  [data-copy] { min-height: 44px; padding: 0 clamp(0.8rem, 2vw, 1.2rem); border: 1px solid var(--line); border-radius: 99px; font-weight: 500; transition: border-color 0.25s, background 0.25s, color 0.25s, transform 0.15s; }
+  [data-copy]:hover { border-color: var(--ink); }
+  [data-copy]:active { transform: scale(0.96); }
+  [data-copy]:global(.ok) { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+  .planet { position: relative; aspect-ratio: 1; width: min(100%, max(20rem, 82svh)); margin: 2rem auto 0; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; user-select: none; }
+  canvas:global(.held) { cursor: grabbing; }
+  .hint { position: absolute; bottom: 0; width: 100%; text-align: center; color: var(--soft); pointer-events: none; }
+
+  @media (max-width: 359px) { li { flex-wrap: wrap; } [data-copy] { margin-left: 3.8rem; } }
+  @media (min-width: 900px) {
+    .contact { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 2rem; align-items: center; min-height: 100svh; padding-block: 5rem 1rem; }
+    .planet { height: min(86svh, 50vw); width: 100%; aspect-ratio: auto; margin-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { li :is(a, .row):is(:hover, :focus-visible) :is(.icon, .text) { transform: none; } }
+  @media (scripting: none) { .planet, [data-copy] { display: none; } }
+  @keyframes fall { from { transform: translateY(-16px); opacity: 0; } }
+  @keyframes nudge { 25% { transform: translateX(-6px) rotate(-6deg); } 60% { transform: translateX(5px) rotate(5deg); } }
+</style>
+
+<script>
+  import { createGlobe } from "@/lib/globe";
+  const globe = createGlobe(document.querySelector<HTMLCanvasElement>("[data-globe]")!);
+
+  document.querySelectorAll<HTMLElement>("[data-way]").forEach((way) => {
+    // El color puede ser una variable del tema: se lee ya resuelto
+    const on = () => globe.tune(getComputedStyle(way).getPropertyValue("--c").trim());
+    way.addEventListener("pointerenter", on);
+    way.addEventListener("focusin", on);
+    way.addEventListener("pointerleave", () => globe.tune(""));
+    way.addEventListener("focusout", () => globe.tune(""));
+  });
+
+  const cv = document.querySelector("[data-soon]");
+  cv?.addEventListener("click", () => {
+    cv.classList.remove("nudge");
+    requestAnimationFrame(() => requestAnimationFrame(() => cv.classList.add("nudge")));
+  });
+
+  const button = document.querySelector<HTMLButtonElement>("[data-copy]")!;
+  const label = button.textContent;
+  let timer = 0;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy!);
+    } catch {
+      location.href = `mailto:${button.dataset.copy}`;
+      return;
+    }
+    button.textContent = button.dataset.done!;
+    button.classList.add("ok");
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      button.textContent = label;
+      button.classList.remove("ok");
+    }, 1800);
+  });
+</script>

@@ -1,0 +1,145 @@
+---
+import "@fontsource-variable/geist-mono/wght.css";
+import { Image } from "astro:assets";
+import amsoLogo from "@/assets/amso.jpg";
+import hitssLogo from "@/assets/hitss.png";
+import upc from "@/assets/upc.png";
+import usa from "@/assets/usa.jpg";
+import { dict, type Lang } from "@/lib/content";
+type Props = { lang: Lang };
+const { lang } = Astro.props;
+const { title, present, upc: study, hitss, amso, safeway } = dict[lang].journey;
+---
+
+<header class="wrap pt-36 pb-16 md:pt-44 md:pb-24">
+  <h1 class="page-title title">{dict[lang].nav.journey}</h1>
+  <p class="enter mt-5 text-lg text-soft md:text-xl">{title}</p>
+</header>
+
+<section class="wrap">
+  <div class="graph">
+    <span class="trunk" aria-hidden="true"></span>
+    <span class="trunk drawn" aria-hidden="true"></span>
+
+    <article class="commit main">
+      <span class="node" aria-hidden="true"></span>
+      <p class="meta mono"><span class="hash">a3f9c21</span><span class="ref">HEAD → main</span><span class="text-soft">08/2023 – {present}</span></p>
+      <div class="head">
+        <span class="grid size-14 shrink-0 place-items-center rounded-xl border border-line bg-white md:size-16"><Image src={upc} alt="UPC" width={44} /></span>
+        <div>
+          <h2>{study.message}</h2>
+          <p class="org">{study.org}</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="commit side hitss">
+      <svg class="fork" viewBox="0 0 42 64" aria-hidden="true"><path pathLength="1" d="M1 0 C1 34 41 30 41 64" /></svg>
+      <span class="branch" aria-hidden="true"></span>
+      <span class="node" aria-hidden="true"></span>
+      <p class="meta mono"><span class="hash">c94e1f6</span><span class="ref">hitss/work</span><span class="text-soft">01/2027 – {present}</span></p>
+      <div class="head">
+        <span class="grid h-14 shrink-0 place-items-center rounded-xl border border-line bg-white px-3.5 md:h-16 md:px-4"><Image src={hitssLogo} alt="Hitss" width={280} class="w-28 md:w-32" /></span>
+        <div>
+          <h2>{hitss.message}</h2>
+          <p class="org">{hitss.org}</p>
+        </div>
+      </div>
+    </article>
+
+    <article id="amso" class="commit side amso">
+      <svg class="fork" viewBox="0 0 42 64" aria-hidden="true"><path pathLength="1" d="M1 0 C1 34 41 30 41 64" /></svg>
+      <span class="branch" aria-hidden="true"></span>
+      <svg class="merge" viewBox="0 0 42 64" aria-hidden="true"><path pathLength="1" d="M41 0 C41 34 1 30 1 64" /></svg>
+      <span class="node" aria-hidden="true"></span>
+      <p class="meta mono"><span class="hash">e58d4b7</span><span class="ref">amso/work</span><span class="text-soft">09/2026 – 12/2026</span></p>
+      <div class="head">
+        <Image src={amsoLogo} alt="Inmobiliaria AMSO S.A.C." width={192} class="size-20 shrink-0 rounded-xl border border-line md:size-24" />
+        <div>
+          <h2>{amso.message}</h2>
+          <p class="org">{amso.org}</p>
+        </div>
+      </div>
+      <ul class="mt-8 grid max-w-3xl gap-4 text-lg leading-relaxed text-pretty text-soft">
+        {amso.bullets.map((b) => <li class="flex gap-4"><span class="plus mono" aria-hidden="true">+</span><span>{b}</span></li>)}
+      </ul>
+    </article>
+
+    <article class="commit side">
+      <svg class="fork" viewBox="0 0 42 64" aria-hidden="true"><path pathLength="1" d="M1 0 C1 34 41 30 41 64" /></svg>
+      <span class="branch" aria-hidden="true"></span>
+      <span class="node" aria-hidden="true"></span>
+      <p class="meta mono"><span class="hash">7b21e0d</span><span class="ref">usa/work</span><span class="text-soft">12/2023 – 03/2024</span></p>
+      <div class="head">
+        <Image src={usa} alt="USA" width={128} height={84} class="h-9 w-14 shrink-0 rounded-md border border-line object-cover md:h-11 md:w-[4.25rem]" />
+        <div>
+          <h2>{safeway.message}</h2>
+          <p class="org">{safeway.org}</p>
+        </div>
+      </div>
+      <ul class="mt-8 grid max-w-3xl gap-4 text-lg leading-relaxed text-pretty text-soft">
+        {safeway.bullets.map((b) => <li class="flex gap-4"><span class="plus mono" aria-hidden="true">+</span><span>{b}</span></li>)}
+      </ul>
+    </article>
+  </div>
+</section>
+
+<style>
+  .mono { font-family: "Geist Mono Variable", ui-monospace, Menlo, monospace; }
+
+  /* Colores de git: main en verde, la rama en celeste, los hashes en coral */
+  .graph { --x: 9px; --main: #4d7c0f; --side: #0e7490; --amso: #b45309; --hitss: #7042f0; --hash: #c8321f; position: relative; padding-bottom: 1rem; }
+  :global([data-theme="dark"]) .graph { --main: #c4f542; --side: #7adfff; --amso: #ffb454; --hitss: #a98bff; --hash: #ff7a6b; }
+
+  .trunk { position: absolute; left: calc(var(--x) - 1px); top: 0.9rem; bottom: 0; width: 2px; background: var(--line); }
+  .drawn { background: var(--main); transform-origin: top; }
+
+  .commit { position: relative; padding-left: 2.75rem; }
+  .main { --c: var(--main); --at: var(--x); padding-bottom: 6.5rem; }
+  .side { --c: var(--side); --at: calc(var(--x) + 40px); padding-left: 5.25rem; padding-bottom: 3rem; }
+  /* Puesto actual: la rama sigue abierta, se desvanece en vez de volver a main */
+  .hitss { --side: var(--hitss); padding-bottom: 9rem; }
+  .hitss .branch { bottom: 5.5rem; background: linear-gradient(var(--side) 55%, transparent); }
+  .amso { --side: var(--amso); padding-bottom: 11rem; scroll-margin-top: 6rem; }
+  .amso .branch { bottom: 9rem; }
+  .merge { position: absolute; left: calc(var(--x) - 1px); bottom: 5rem; width: 42px; height: 64px; overflow: visible; }
+  .node { position: absolute; left: calc(var(--at) - 10px); top: 0.2rem; width: 20px; height: 20px; border: 2.5px solid var(--c); border-radius: 50%; background: radial-gradient(circle, var(--c) 0 3.5px, var(--bg) 4px); }
+  .fork { position: absolute; left: calc(var(--x) - 1px); top: calc(0.9rem - 64px); width: 42px; height: 64px; overflow: visible; }
+  .fork path, .merge path { fill: none; stroke: var(--side); stroke-width: 2; stroke-dasharray: 1; }
+  .branch { position: absolute; left: calc(var(--at) - 1px); top: 0.9rem; bottom: 0; width: 2px; background: var(--side); transform-origin: top; }
+
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; min-height: 1.7rem; font-size: 0.95rem; }
+  .hash { color: var(--hash); }
+  .ref { padding: 0.1rem 0.5rem; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 5px; background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--c); font-size: 0.85rem; }
+  .head { display: flex; align-items: flex-start; gap: 1.25rem; margin-top: 1.25rem; }
+  .head h2 { font-size: clamp(1.4rem, 3vw, 2.6rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
+  .org { margin-top: 0.6rem; color: var(--soft); }
+  .plus { color: var(--side); }
+
+  @media (min-width: 768px) {
+    .graph { --x: 27px; }
+    .commit { padding-left: 5rem; }
+    .side { padding-left: 8rem; }
+    .head { gap: 1.5rem; }
+    .org { font-size: 1.125rem; }
+  }
+  @media (max-width: 479px) { .side .head { flex-direction: column; gap: 0.9rem; } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .node { animation: pop 0.6s cubic-bezier(0.34, 1.6, 0.64, 1) 0.3s both; }
+    .main .meta, .main .head { animation: enter 0.8s var(--ease-out) 0.35s both; }
+    @supports (animation-timeline: view()) {
+      /* Las líneas se dibujan a medida que bajas */
+      .graph { view-timeline: --graph; }
+      .drawn { animation: draw linear both; animation-timeline: --graph; animation-range: cover 15% cover 65%; }
+      .side { view-timeline: --side; }
+      .fork path { animation: fork linear both; animation-timeline: --side; animation-range: entry 0% entry 35%; }
+      .merge path { animation: fork linear both; animation-timeline: --side; animation-range: cover 42% cover 56%; }
+      .side .node { animation: pop linear both; animation-timeline: --side; animation-range: entry 25% entry 40%; }
+      .branch { animation: draw linear both; animation-timeline: --side; animation-range: entry 35% cover 60%; }
+    }
+  }
+  @keyframes draw { from { transform: scaleY(0); } }
+  @keyframes fork { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes pop { from { transform: scale(0); } }
+</style>

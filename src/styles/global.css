@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Host Grotesk Variable", "Helvetica Neue", Arial, sans-serif;
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --ink: #0b0b0d;
+  --soft: #64646b;
+  --line: #e3e3e6;
+  --accent: #d91023;
+  --blue: #1668d6;
+  --green: #2f8f46;
+  --violet: #7042f0;
+  --amber: #b86e00;
+  --land: #ececf0;
+  --cliff: #cfcfd6;
+  --gutter: max(1.25rem, 4vw);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #050507;
+  --ink: #f4f4f5;
+  --soft: #9b9ba3;
+  --line: #26262b;
+  --accent: #ff4d5a;
+  --blue: #6fb1ff;
+  --green: #7fd88f;
+  --violet: #a98bff;
+  --amber: #ffc24b;
+  --land: #232329;
+  --cliff: #121216;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+::selection { background: var(--accent); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+button { cursor: pointer; }
+
+@utility wrap {
+  padding-inline: var(--gutter);
+  max-width: 1500px;
+  margin-inline: auto;
+}
+@utility title {
+  max-width: 12em;
+  padding-bottom: 0.1em;
+  font-size: clamp(2.6rem, 8.4vw, 8rem);
+  font-weight: 450;
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+@utility link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 0.5s var(--ease-out), color 0.2s;
+  &:hover { background-size: 0 1px; background-position: 100% 100%; color: var(--accent); }
+}
+
+/* Título de página: el enlace gigante del pie se transforma en él al navegar */
+.page-title { view-transition-name: title; width: fit-content; }
+.nav-line { view-transition-name: nav-line; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  ::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: var(--ease-out); }
+  ::view-transition-old(root) { animation-duration: 0.2s; }
+  ::view-transition-new(root) { animation-duration: 0.45s; }
+
+  /* Entrada de cabeceras */
+  .enter { animation: enter 0.9s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms); }
+
+  /* Aparición al hacer scroll, sin JavaScript */
+  @supports (animation-timeline: view()) {
+    .rise { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
+}
+@keyframes enter { from { opacity: 0; transform: translateY(28px); } }
+
+/* Cambio de tema: el modo nuevo se expande en círculo desde el icono */
+.theming * { view-transition-name: none !important; }
+.theming::view-transition-old(root) { animation: none; }
+.theming::view-transition-new(root) { animation: spread 0.75s cubic-bezier(0.65, 0, 0.2, 1) both; mix-blend-mode: normal; }
+@keyframes spread {
+  from { clip-path: circle(0 at var(--x) var(--y)); }
+  to { clip-path: circle(var(--r) at var(--x) var(--y)); }
+}
+
+/* En pantallas táctiles, los enlaces cortos se tocan sin apuntar */
+@media (pointer: coarse) {
+  .link { position: relative; }
+  .link::after { content: ""; position: absolute; inset: -0.6rem -0.4rem; }
+}

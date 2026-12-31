@@ -1,53 +1,57 @@
 # PortafolioWeb
 
-Mi portafolio personal. Lo rehice desde cero porque el anterior ya no me representaba, y quería algo que se sintiera más "backend": terminal, diagramas de arquitectura, un `git log` como trayectoria, ese tipo de cosas.
+Mi portafolio personal. Minimalista: blanco y negro, un solo acento rojo y animaciones hechas con CSS y un poco de TypeScript.
 
 La web tiene 5 páginas:
 
-- `/` – inicio y un poco sobre mí
-- `/stack` – las tecnologías con las que trabajo
-- `/proyectos` – PiensaYa, ReclamaYa y este mismo portafolio
+- `/` – mi retrato hecho de puntos que, al bajar, pasan de ruido a patrones, modelo y un cerebro 3D
+- `/stack` – mis herramientas en una esfera 3D que se gira y se atraviesa al bajar
+- `/proyectos` – Rikuy, detección de fraude, con una escena 3D (three.js) de monedas que pasan por un arco y la sospechosa sale en rojo, y ReclamaYa en un mapa interactivo del Perú (límites de Natural Earth, dominio público)
 - `/trayectoria` – estudios y experiencia
-- `/contacto` – correo, LinkedIn, GitHub y WhatsApp
+- `/contacto` – correo, LinkedIn, GitHub y WhatsApp. El botón del CV no abre nada hasta poner su ruta en `links.cv` (`src/lib/content.ts`)
 
-Está en español e inglés (se cambia con las banderitas de arriba).
+Está en español e inglés (las páginas en inglés viven en `/en`) y tiene modo claro y oscuro.
 
 ## Con qué está hecho
 
-- Next.js 16 (App Router) + React 19
+- Astro 7 (sitio estático, sin framework en el navegador)
 - TypeScript
 - Tailwind CSS 4
-- Motion para las animaciones
-- Los diagramas de los proyectos son SVG a mano, nada de librerías
+- View Transitions y animaciones de scroll nativas del navegador
 
 ## Correrlo en local
 
-Necesitas Node 20 o superior.
+Necesitas Node 22 o superior.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Y abres http://localhost:3000.
+Y abres http://localhost:4321.
 
 Para generar la versión de producción:
 
 ```bash
 npm run build
-npm start
+npm run preview
 ```
 
 ## Dónde está cada cosa
 
-- `src/app/` → las páginas (una carpeta por ruta)
-- `src/components/` → las secciones y piezas de la UI
+- `src/pages/[...slug].astro` → genera todas las rutas en ES y EN
+- `src/views/` → el contenido de cada página
+- `src/components/` → cabecera, pie y piezas compartidas
+- `src/lib/points.ts` → la animación de puntos de la portada (el cerebro está en `brain.ts`)
+- `src/lib/classify.ts` → las reglas de clasificación de la demo de ReclamaYa
+- `src/lib/coins.ts` → la escena 3D de Rikuy
+- `src/styles/global.css` → colores de los dos temas y animaciones globales
 - `src/lib/content.ts` → todos los textos en ES/EN, links y datos de los proyectos. Si quiero cambiar algo del contenido normalmente es aquí.
-- `public/images/` → mi foto, las banderas y el logo de la UPC
+- `src/assets/` → mi foto y el logo de la UPC, optimizados al compilar
+- `public/images/` → las imágenes originales
 
 ## Cosas que quiero agregar después
 
-- Terminar bien la descripción de ReclamaYa
 - Subirlo a Vercel con un dominio propio
 - Agregar más proyectos conforme los vaya haciendo
 

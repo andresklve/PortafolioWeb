@@ -1,0 +1,22 @@
+---
+import Base from "@/layouts/Base.astro";
+import { routes, type Lang } from "@/lib/content";
+import Contact from "@/views/Contact.astro";
+import Home from "@/views/Home.astro";
+import Journey from "@/views/Journey.astro";
+import Projects from "@/views/Projects.astro";
+import Stack from "@/views/Stack.astro";
+
+// Cada ruta de content.ts se genera en los dos idiomas
+export function getStaticPaths() {
+  const langs: Lang[] = ["es", "en"];
+  return langs.flatMap((lang) =>
+    routes.map((r) => ({ params: { slug: r[lang].slice(1) || undefined }, props: { lang, route: r.id } })),
+  );
+}
+
+const { lang, route } = Astro.props;
+const View = { home: Home, stack: Stack, projects: Projects, journey: Journey, contact: Contact }[route];
+---
+
+<Base lang={lang} route={route}><View lang={lang} /></Base>
