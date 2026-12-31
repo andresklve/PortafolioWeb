@@ -52,7 +52,7 @@ npm run preview
 
 ## Cosas que quiero agregar después
 
-- Subirlo a Vercel con un dominio propio
+- Ponerle un dominio propio
 - Agregar más proyectos conforme los vaya haciendo
 
 ## Licencia

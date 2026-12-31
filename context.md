@@ -6,7 +6,7 @@ Resumen para retomar el portafolio sin empezar de cero. El README explica qué e
 
 ## Estado
 
-- Rediseño completo, migrado de Next.js a **Astro 7** (sin React), en la rama `migracion-astro`. `main` conserva la versión anterior.
+- Rediseño completo, migrado de Next.js a **Astro 7** (sin React), publicado desde `main` en https://portafolio-web-ashy-alpha.vercel.app. La versión anterior queda en el historial (commit `2d6e61f`).
 - 5 páginas en español e inglés, con modo claro y oscuro.
 - `npm run build` pasa con 0 errores y genera 10 páginas.
 
@@ -51,10 +51,13 @@ Descartado, no volver a proponer:
 - En vertical, Inicio pone la figura arriba y la frase abajo; en horizontal, van lado a lado.
 - Si el servidor de desarrollo muestra estilos viejos después de cambios grandes, reiniciarlo: `npx astro dev stop` y `npm run dev`.
 
+## Publicación
+
+Cada push a `main` se publica solo en Vercel. `vercel.json` le indica que es Astro, porque el proyecto se creó allí como Next.js y sin eso falla.
+
 ## Pendiente
 
 - [ ] CV: poner el PDF en `public/` y su ruta en `links.cv` (por ejemplo `"/cv.pdf"`). Mientras tanto el botón dice "Muy pronto" y no abre nada.
 - [ ] Cifras reales de Rikuy: cantidad de transacciones, PR-AUC, recall y precisión.
 - [ ] Detalle de lo que se hace en Hitss.
 - [ ] Probar en un celular real, Safari y Firefox. Hasta ahora solo se probó en Chrome, simulando celulares.
-- [ ] Pasar `migracion-astro` a `main` cuando se quiera publicar. Revisar antes que Vercel use Astro y no Next.js.
